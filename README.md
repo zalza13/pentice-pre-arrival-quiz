@@ -65,6 +65,22 @@ Expected result: the first reload shows five questions with `"result": null`. Th
 {"finalScore":3.64,"missedQuestionIds":["q2"]}
 ```
 
+### Front desk reports
+
+After the walkthrough, run these commands in the same terminal. The attempt report shows `Review these rules with the guest`, a score of `3.64`, and `Parking` under `missedTopics`. The most-missed list counts saved submissions and shows how often each question was asked and missed.
+
+```powershell
+Invoke-RestMethod -Uri "$base/front-desk/attempts/$($attempt.id)" | ConvertTo-Json -Compress
+Invoke-RestMethod -Uri "$base/front-desk/most-missed" | ConvertTo-Json -Depth 5
+```
+
+```sh
+curl -s "$base/front-desk/attempts/$id"; echo
+curl -s "$base/front-desk/most-missed"; echo
+```
+
+Use these routes with synthetic data on the local demo. The routes have no authentication, and quiz results record comprehension only. Question variants with the same wording can appear as separate rows when their options or correct answers differ.
+
 ## ASSUMPTIONS
 
 The challenge uses synthetic guest data and the supplied synthetic house rules. Each building's house rules are the source of truth for its quiz.
@@ -99,7 +115,7 @@ The tooling scaffold, deterministic scorer, attempt persistence in SQLite, and a
 - Connecting Groq-backed quiz generation to the standalone validator, including timeout, repair, and fallback.
 - Serving Pine Court, or any building chosen through configuration.
 - Retake eligibility, rule agreement and passing, and quiz delivery to guests.
-- Front desk results, including most-missed questions.
+- Authentication and access control for the front desk routes.
 - Deployment.
 
 ### Planned challenge extra
@@ -112,7 +128,7 @@ Include lightweight LLM observability once the core generation flow works. The p
 | --- | --- |
 | Codex | Read the brief, set up the agent instructions and shared skill, and prepared the architecture review and implementation prompts with the project owner. |
 | Claude Opus 5.5 high | Reviewed the proposed structure at `b5ab6b9` in read-only mode. The review informed the fixture-backed HTTP milestone and the generation boundaries. Proposed the scoring contract at `f5d5f5e`. |
-| Sonnet 5.5 high | Implemented the tooling scaffold, stale-test cleanup, the approved scorer, SQLite attempts, the local HTTP demo, and the standalone generated-quiz validator with tests. |
+| Sonnet 5.5 high | Implemented the tooling scaffold, stale-test cleanup, the approved scorer, SQLite attempts, the local HTTP demo, the standalone generated-quiz validator, and the front desk reports with tests. |
 | Gemini Neon high | Drafted the five-question [Harbor Lofts](docs/fixtures/harbor-lofts-quiz.json) and [Pine Court](docs/fixtures/pine-court-quiz.json) quizzes and the Groq prompts, then implemented the rules-fetching adapter and its tests. |
 | Codex | Independently reviewed the scaffold, scorer, SQLite persistence, and HTTP demo. Verified database cleanup, first-submission behavior, and reload after a server restart. |
 

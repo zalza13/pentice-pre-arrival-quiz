@@ -7,19 +7,29 @@ import type {
   Quiz,
   Submission,
 } from "../application/attempts.js";
+import type { createFrontDesk } from "../application/front-desk.js";
 import type { Answer } from "../domain/scoring.js";
 
 type Attempts = ReturnType<typeof createAttempts>;
+
+type FrontDesk = ReturnType<typeof createFrontDesk>;
 
 type Reply = { status: number; body: unknown };
 
 // A full submission for the largest quiz is far smaller than this.
 const MAX_BODY_BYTES = 16 * 1024;
 
-/** Serves attempts at `quiz`. The caller listens and closes. */
-export function createQuizServer(attempts: Attempts, quiz: Quiz): Server {
+/**
+ * Serves attempts at `quiz`, plus the front desk reports when `frontDesk` is
+ * given. Neither has authentication. The caller listens and closes.
+ */
+export function createQuizServer(
+  attempts: Attempts,
+  quiz: Quiz,
+  frontDesk?: FrontDesk,
+): Server {
   return createServer((request, response) => {
-    route(attempts, quiz, request)
+    route(attempts, quiz, frontDesk, request)
       .then((reply) => send(response, reply))
       .catch((error: unknown) => {
         console.error(error);
@@ -31,6 +41,7 @@ export function createQuizServer(attempts: Attempts, quiz: Quiz): Server {
 async function route(
   attempts: Attempts,
   quiz: Quiz,
+  frontDesk: FrontDesk | undefined,
   request: IncomingMessage,
 ): Promise<Reply> {
   const { method, url = "" } = request;
@@ -51,6 +62,19 @@ async function route(
   const [, submitId] = /^\/attempts\/([^/]+)\/submit$/.exec(path) ?? [];
   if (method === "POST" && submitId !== undefined) {
     return submit(attempts, submitId, await readBody(request));
+  }
+
+  if (method === "GET" && frontDesk !== undefined) {
+    const [, reportId] = /^\/front-desk\/attempts\/([^/]+)$/.exec(path) ?? [];
+    if (reportId !== undefined) {
+      const report = frontDesk.attemptReport(reportId);
+      return report === undefined
+        ? failure(404, "Attempt not found.")
+        : { status: 200, body: report };
+    }
+    if (path === "/front-desk/most-missed") {
+      return { status: 200, body: { questions: frontDesk.mostMissed() } };
+    }
   }
 
   return failure(404, "Route not found.");

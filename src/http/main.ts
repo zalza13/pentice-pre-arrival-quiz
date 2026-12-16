@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import { openSqliteAttemptStore } from "../adapters/sqlite-attempt-store.js";
 import { createAttempts } from "../application/attempts.js";
 import type { Quiz } from "../application/attempts.js";
+import { createFrontDesk } from "../application/front-desk.js";
 import { createQuizServer } from "./server.js";
 
 const HOST = "127.0.0.1";
@@ -23,6 +24,11 @@ const store = openSqliteAttemptStore(
   fileURLToPath(new URL("attempts.sqlite", dataDirectory)),
 );
 
-createQuizServer(createAttempts(store), quiz).listen(PORT, HOST, () => {
+const server = createQuizServer(
+  createAttempts(store),
+  quiz,
+  createFrontDesk(store),
+);
+server.listen(PORT, HOST, () => {
   console.log(`Listening on http://${HOST}:${PORT}`);
 });
