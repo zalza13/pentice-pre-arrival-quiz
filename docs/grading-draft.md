@@ -4,7 +4,7 @@ Use this working note to prepare the final README and walkthrough answers. As de
 
 ## Confirmed context
 
-The approved stack is Node.js and TypeScript, GroqCloud with `openai/gpt-oss-20b`, and SQLite. The challenge uses synthetic data, including both supplied buildings. Langfuse is a planned extra. [Approved stack and project status](../README.md), [Brief requirements and fixtures](agent-workflow.md#project-inputs)
+The approved stack is Node.js and TypeScript, GroqCloud with `openai/gpt-oss-20b`, and SQLite. The challenge uses synthetic data, including both supplied buildings. Opt-in generation outcome logs are available in the local demo. [Approved stack and project status](../README.md), [Brief requirements and fixtures](agent-workflow.md#project-inputs)
 
 ### Verified house rules and fallback versions
 
@@ -23,7 +23,7 @@ Luciano published the two synthetic Markdown files in one public Gist. Terra 6.1
 
 ## Checkpoint after tooling review
 
-Percentages estimate completion against the four-hour plan. The project clock starts at the first assistant activity in this session, 10:53:12 local time on December 16. At the 13:26 checkpoint, about 2 hours 33 minutes of wall-clock time had elapsed (64% of the window), with about 1 hour 27 minutes remaining. Actual work time is pending the owner’s time log.
+Percentages estimate completion at the 13:26 checkpoint. The project clock starts at the first assistant activity in this session, 10:53:12 local time on December 16. At that checkpoint, about 2 hours 33 minutes of wall-clock time had elapsed (64% of the window), with about 1 hour 27 minutes remaining. The owner approved reporting measured session wall-clock time for the handoff. [Submission time](../README.md#time-spent)
 
 | Task | Done | Status and next outcome | Time cap |
 | --- | ---: | --- | ---: |

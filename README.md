@@ -153,10 +153,8 @@ The challenge uses synthetic guest data and the supplied synthetic house rules. 
 
 ### Challenge decisions
 
-Draft for review. Each line records a working answer to one decision in the Pentice brief.
-
 - **Unsupported questions.** Use the building’s house rules as the source of truth, reject unsupported questions, allow one targeted repair within the overall generation deadline, and use a vetted fallback for the same rules version when needed.
-- **Passing and visibility.** A guest passes by answering every quiz question correctly and confirming they agree to follow the full house rules, and front desk staff handling that stay see “House rules confirmed” or the topics to review.
+- **Passing and visibility.** Passing requires full credit on every question and explicit agreement to follow the full house rules. Front desk staff handling the stay use the per-attempt report to see the quiz outcome and any topics to review.
 - **Retakes.** Guests can retake the quiz before check-in, and each retake creates a new attempt while preserving previous attempts and scores for analysis.
 - **Immutability.** Once a guest answers, preserve the questions, answer options, their order, the correct answers, and the weights used to score that attempt.
 - **Most-missed questions.** The front desk uses the list as a quick-reference guide, for team training, and to improve unclear house-rule documents or guest instructions.
@@ -171,8 +169,11 @@ The tooling scaffold, deterministic scorer, attempt persistence in SQLite (with 
 
 - Retake eligibility, rule agreement and passing, and quiz delivery to guests.
 - Authentication and access control for the front desk routes.
+- Multiple question-generation strategies and filtering out questions a guest previously answered correctly.
 - Hosted LLM tracing and token-usage reporting. The local demo provides opt-in generation outcome logs.
 - Deployment.
+
+The verification suite covers Groq generation, repair, timeout, and fallback with stubbed provider responses. The keyless HTTP flow was verified against both public rules URLs. A live Groq request remains pending because no API key was configured for verification.
 
 ## AI LOG
 
@@ -181,10 +182,10 @@ The tooling scaffold, deterministic scorer, attempt persistence in SQLite (with 
 | Codex | Read the brief, set up the agent instructions and shared skill, and prepared the architecture review and implementation prompts with the project owner. |
 | Claude Opus 5.5 high | Reviewed the proposed structure at `b5ab6b9` in read-only mode. The review informed the fixture-backed HTTP milestone and the generation boundaries. Proposed the scoring contract at `f5d5f5e`. |
 | Sonnet 5.5 high | Implemented the tooling scaffold, stale-test cleanup, the approved scorer, SQLite attempts, the local HTTP demo, the standalone generated-quiz validator, front desk reports, and opt-in generation logs. Prepared the fresh-checkout and submission checklist. |
-| Gemini Neon high | Drafted the five-question [Harbor Lofts](docs/fixtures/harbor-lofts-quiz.json) and [Pine Court](docs/fixtures/pine-court-quiz.json) quizzes, and implemented rules fetching, Groq generation, repair, fallback, and their tests. |
+| Gemini Neon high | Drafted the five-question [Harbor Lofts](docs/fixtures/harbor-lofts-quiz.json) and [Pine Court](docs/fixtures/pine-court-quiz.json) quizzes. Implemented rules fetching, Groq generation, repair and fallback, and wired the HTTP flow to versioned SQLite snapshots. |
 | GPT Terra 6.1 high | Verified that both pinned public rules files are retrievable anonymously and match the supplied originals byte for byte. |
-| Codex | Independently reviewed the scaffold, scorer, SQLite persistence, and HTTP demo. Verified database cleanup, first-submission behavior, and reload after a server restart. |
+| Codex | Independently reviewed the slices, verified both configured buildings and saved attempt behavior, and prepared the submission archive. |
 
 ## TIME SPENT
 
-Actual work time is pending the project owner's time log. The [four-hour checkpoint](docs/grading-draft.md#checkpoint-after-tooling-review) records planned time allocations.
+Approximately **2 hours 50 minutes** of measured session wall-clock time through the submission checkpoint on December 16, 2026, from 10:53:12 to 13:42:54 local time in Mexico City. The [four-hour checkpoint](docs/grading-draft.md#checkpoint-after-tooling-review) records the planned time allocations.
