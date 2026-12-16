@@ -1,6 +1,6 @@
 # Engineering proposal
 
-**Design status.** The first tooling slice in P2 is approved. P1, P3, and further tooling decisions remain proposals for human approval. The challenge requirements are in the [agent workflow](agent-workflow.md#project-inputs).
+**Design status.** The first tooling slice in P2 and the deterministic scoring slice are approved. The broader P1 architecture, P3, and later slices remain proposals for human approval. The challenge requirements are in the [agent workflow](agent-workflow.md#project-inputs).
 
 ## P1. One deployable backend with Clean Architecture boundaries
 
@@ -35,7 +35,7 @@ Use this as a planning outline. Settle the decisions for the selected slice befo
 | Slice | Decide before implementation | Completion evidence |
 | --- | --- | --- |
 | Tooling | Node major, package manager, module format, compiler and test commands. | The agreed runtime and checks run locally. |
-| Scoring | Mixed selections and excess selections, empty and duplicate answers, precision and rounding, and when a partially correct answer counts as missed. | Hand-calculated examples agree with unit tests for per-question scores and geometric weighting. |
+| Scoring | Implement the [approved scoring contract](grading-draft.md#approved-scoring-contract) as pure scoring and submission validation. | Hand-calculated examples agree with unit tests for per-question scores and geometric weighting. |
 | Attempts and storage | Attempt lifecycle, reload and retry behavior, retakes, snapshot immutability, and SQLite driver choice. Use a vetted synthetic quiz for the first flow. | Database integration checks show how an attempt persists and what a reload or duplicate submission does. |
 | Guest API and first HTTP demo | Exact operations, request and response shapes, access rules, and when answers are revealed. Decide whether delivery is in scope for the challenge build and, if so, the trigger and channel. | Documented HTTP calls start an attempt, submit answers, persist the weighted score, and return the per-attempt misses. |
 | Rules and generation | URL configuration, prompt and model contracts, grounding, and fallback behavior. Keep the quiz source contract used by the first HTTP demo. | Both buildings work through configuration, and invalid or timed-out model results take the expected fallback path. |

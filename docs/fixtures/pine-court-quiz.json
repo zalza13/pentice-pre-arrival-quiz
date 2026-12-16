@@ -1,0 +1,84 @@
+{
+  "buildingId": "pine-court",
+  "buildingName": "Pine Court Residences",
+  "rulesFile": "house-rules-pine-court.md",
+  "questions": [
+    {
+      "id": "q1",
+      "topic": "Check-in",
+      "prompt": "How does check-in work at Pine Court Residences?",
+      "options": [
+        { "id": "A", "label": "Check-in is from 4:00 PM via self check-in with an SMS door code sent two hours before arrival." },
+        { "id": "B", "label": "Check-in is from 3:00 PM with the concierge, who checks an ID for every adult on the reservation and hands over two physical keys; early arrivals can leave bags with the concierge from 7:00 AM to 11:00 PM." },
+        { "id": "C", "label": "Check-in is from 3:00 PM, and guests may use self check-in after 11:00 PM if they arrive late." },
+        { "id": "D", "label": "Check-in is from 2:00 PM with the concierge, who checks one ID per reservation and issues a single key card." }
+      ],
+      "correctOptionIds": ["B"],
+      "supportingRules": [
+        "Check-in is from **3:00 PM**. If you arrive before that, you can leave your bags with the concierge, who is on site from 7:00 AM to 11:00 PM. There is no self check-in: the concierge meets you, checks an ID for every adult on the reservation, and hands over two physical keys."
+      ]
+    },
+    {
+      "id": "q2",
+      "topic": "Parking",
+      "prompt": "Which statements about parking at Pine Court Residences are true? Select all that apply.",
+      "options": [
+        { "id": "A", "label": "Each unit includes one free parking space in the outdoor lot, numbered to match the unit." },
+        { "id": "B", "label": "A second car is free as long as it parks in an empty resident's numbered space." },
+        { "id": "C", "label": "A second car costs $12 per night, needs a permit from the concierge, and is ticketed by the city without a permit." },
+        { "id": "D", "label": "Trailers and campers are allowed in the outdoor lot because there is no garage height limit." }
+      ],
+      "correctOptionIds": ["A", "C"],
+      "supportingRules": [
+        "Each unit includes **one free parking space**, numbered to match the unit, in the outdoor lot.",
+        "A second car costs **$12 per night** and needs a permit from the concierge; without a permit it is ticketed by the city."
+      ]
+    },
+    {
+      "id": "q3",
+      "topic": "Quiet hours",
+      "prompt": "What are Pine Court Residences' quiet hours, and how are noise complaints handled?",
+      "options": [
+        { "id": "A", "label": "Quiet hours are 10:00 PM to 8:00 AM, and the first noise complaint ends the stay immediately." },
+        { "id": "B", "label": "Quiet hours are 9:00 PM to 7:00 AM, and two noise complaints result in a $250 fine without ending the stay." },
+        { "id": "C", "label": "Quiet hours are 9:00 PM to 7:00 AM; the first noise complaint is a written warning, and the second ends the stay." },
+        { "id": "D", "label": "Quiet hours are 8:00 PM to 8:00 AM, and hard shoes indoors are permitted until 10:00 PM." }
+      ],
+      "correctOptionIds": ["C"],
+      "supportingRules": [
+        "Quiet hours are **9:00 PM to 7:00 AM**.",
+        "Residents report noise directly to the concierge, and the first complaint is a written warning. The second ends the stay."
+      ]
+    },
+    {
+      "id": "q4",
+      "topic": "Damage charges",
+      "prompt": "How are security deposits and damage charges handled at Pine Court Residences?",
+      "options": [
+        { "id": "A", "label": "A $250 security deposit is held at check-in and released within 7 days after check-out if no damage is found." },
+        { "id": "B", "label": "No deposit is held, and guests are charged for both damage and normal wear after check-out." },
+        { "id": "C", "label": "A $250 security deposit is charged at booking and refunded within 48 hours of check-out." },
+        { "id": "D", "label": "No deposit is held; damage found at check-out is charged to the card on file with photos sent within 48 hours, and normal wear is never charged." }
+      ],
+      "correctOptionIds": ["D"],
+      "supportingRules": [
+        "We do not hold a deposit. Instead, damage found at check-out is charged to the card on file, with photos sent to you within **48 hours**. Normal wear is never charged."
+      ]
+    },
+    {
+      "id": "q5",
+      "topic": "Pets",
+      "prompt": "What is Pine Court Residences' policy on pets?",
+      "options": [
+        { "id": "A", "label": "One dog up to 15 kg is allowed per unit for $30 per stay, must be on a leash in common areas, cannot be left alone in the unit for more than four hours, and cats or other animals are not allowed." },
+        { "id": "B", "label": "Pets of any kind are prohibited, except registered service animals." },
+        { "id": "C", "label": "Up to two dogs or cats under 15 kg are welcome free of charge if kept on a leash in common areas." },
+        { "id": "D", "label": "One dog of any weight is allowed for $30 per night and may be left alone in the unit all day." }
+      ],
+      "correctOptionIds": ["A"],
+      "supportingRules": [
+        "Dogs up to **15 kg** are welcome for a **$30 per stay** fee, maximum one per unit, always on a leash in common areas and never left alone in the unit for more than four hours. Cats and other animals are not allowed."
+      ]
+    }
+  ]
+}

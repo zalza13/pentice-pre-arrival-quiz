@@ -1,0 +1,85 @@
+{
+  "buildingId": "harbor-lofts",
+  "buildingName": "Harbor Lofts",
+  "rulesFile": "house-rules-harbor-lofts.md",
+  "questions": [
+    {
+      "id": "q1",
+      "topic": "Check-in",
+      "prompt": "When does standard check-in open, and how can a guest arrange early check-in?",
+      "options": [
+        { "id": "A", "label": "Check-in opens at 3:00 PM, and early check-in is guaranteed if requested the night before." },
+        { "id": "B", "label": "Check-in opens at 4:00 PM, and early check-in is possible only if the front desk confirms it in writing the same day." },
+        { "id": "C", "label": "Check-in opens at 4:00 PM, and early check-in is automatic as soon as your door code arrives by SMS." },
+        { "id": "D", "label": "Check-in opens at 2:00 PM, and early check-in is available for $40 per hour without prior confirmation." }
+      ],
+      "correctOptionIds": ["B"],
+      "supportingRules": [
+        "Check-in opens at **4:00 PM**. Early check-in is possible only if the front desk confirms it in writing the same day; the unit may still be being cleaned."
+      ]
+    },
+    {
+      "id": "q2",
+      "topic": "Parking",
+      "prompt": "Which statements about parking at Harbor Lofts are true? Select all that apply.",
+      "options": [
+        { "id": "A", "label": "A garage spot on level B1 must be booked in advance for $18 per night and is not included in the reservation." },
+        { "id": "B", "label": "One garage parking spot on level B1 is included free with each reservation." },
+        { "id": "C", "label": "A car parked in the garage without a booking is towed at the owner's expense." },
+        { "id": "D", "label": "Vehicles up to 2.5 m tall fit in the garage, and street parking is metered on Sundays." }
+      ],
+      "correctOptionIds": ["A", "C"],
+      "supportingRules": [
+        "The building has **8 parking spots** in the garage on level B1. A spot must be booked in advance and costs **$18 per night**; it is not included in the reservation.",
+        "A car parked in the garage without a booking is towed at the owner's expense."
+      ]
+    },
+    {
+      "id": "q3",
+      "topic": "Quiet hours",
+      "prompt": "What are Harbor Lofts' quiet hours, and what happens after two noise complaints in one stay?",
+      "options": [
+        { "id": "A", "label": "Quiet hours are 11:00 PM to 7:00 AM every day, and two noise complaints result in a $300 fee." },
+        { "id": "B", "label": "Quiet hours are 10:00 PM to 8:00 AM on weeknights only, and two noise complaints forfeit the security deposit." },
+        { "id": "C", "label": "Quiet hours are 9:00 PM to 8:00 AM every day, and two noise complaints result in a written warning." },
+        { "id": "D", "label": "Quiet hours are 10:00 PM to 8:00 AM every day, and two noise complaints in one stay end the stay without a refund." }
+      ],
+      "correctOptionIds": ["D"],
+      "supportingRules": [
+        "Quiet hours are **10:00 PM to 8:00 AM** every day.",
+        "Two noise complaints in one stay end the stay without a refund."
+      ]
+    },
+    {
+      "id": "q4",
+      "topic": "Deposits",
+      "prompt": "How is the security deposit handled at Harbor Lofts?",
+      "options": [
+        { "id": "A", "label": "A $250 security deposit is held on your card at check-in and released within 7 days after check-out if no damage is found." },
+        { "id": "B", "label": "A $250 security deposit is charged at booking and refunded immediately at check-out." },
+        { "id": "C", "label": "A $300 security deposit is held on your card at check-in and released within 14 days after check-out." },
+        { "id": "D", "label": "No security deposit is held; guests instead pay a non-refundable $25 fee at check-in." }
+      ],
+      "correctOptionIds": ["A"],
+      "supportingRules": [
+        "A **$250 security deposit** is held on your card at check-in and released within **7 days** after check-out if no damage is found."
+      ]
+    },
+    {
+      "id": "q5",
+      "topic": "Check-in access",
+      "prompt": "When does your door code arrive, and how should you handle it for deliveries?",
+      "options": [
+        { "id": "A", "label": "It arrives by SMS 24 hours before check-in, and you may share it with delivery drivers for the lobby door only." },
+        { "id": "B", "label": "It is provided on a key card at the front desk at check-in, and the elevator does not require a code." },
+        { "id": "C", "label": "It arrives by SMS two hours before check-in, stops working at check-out time, and must not be shared with delivery drivers. Use the lobby locker instead." },
+        { "id": "D", "label": "It arrives by email two hours before check-in and stays active for 24 hours after check-out so delivery drivers can drop off items." }
+      ],
+      "correctOptionIds": ["C"],
+      "supportingRules": [
+        "Your door code arrives by SMS **two hours before check-in**. It stops working at check-out time.",
+        "The building door and the elevator need the same code. Do not share it with delivery drivers; use the lobby locker instead."
+      ]
+    }
+  ]
+}
