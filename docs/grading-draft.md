@@ -15,11 +15,11 @@ Luciano published the two synthetic Markdown files in one public Gist. Terra 6.1
 | Harbor Lofts | [house-rules-harbor-lofts.md](https://gist.githubusercontent.com/zalza13/5840e52965f33e3723aab04496e19fe8/raw/66767148f65fc87e34e938a905faf220e024f7fc/house-rules-harbor-lofts.md) | `49c87a6a823a24889302860f74faf810a9816dab1a64a63aabe6588e46cb9a71` |
 | Pine Court | [house-rules-pine-court.md](https://gist.githubusercontent.com/zalza13/5840e52965f33e3723aab04496e19fe8/raw/ac33ed9daf615aff9b5e970e2fd499f0b3890c77/house-rules-pine-court.md) | `2f5800b315c20cc18442f9b35ad776578b348ef5ad716ddccc1096d84655fd93` |
 
-## Build timebox and live session
+## Submission and async defense
 
-- The brief budgets about four hours for the build and explicitly allows a partial delivery with a written plan for the remaining work. The roughly 90-minute live session covers a walkthrough and defense, collaborative implementation or a live change, an AI PR review, and unaided questions. [Pentice brief, pp. 2–3](../../Pentice_Forward-Engineer_Challenge_Type-A.pdf#page=2)
-- The submission email asks for a reply containing a public GitHub link or a ZIP archive, with a README containing `HOW TO RUN`, `ASSUMPTIONS`, `NOT BUILT`, `AI LOG`, and `TIME SPENT`. Before replying, verify the selected handoff from a fresh checkout or extraction, finish the AI log, record actual work time, and keep the brief's five one-line decisions under `ASSUMPTIONS`. [Submission README](../README.md)
-- **Proposed demo scope.** Show a synthetic guest completing the quiz through documented HTTP calls, then show the saved attempt, weighted score, and missed questions. Change the configured raw Markdown URL to demonstrate the other building. Keep the walkthrough focused on the data flow, attempt immutability, reload behavior, and the tested generation fallback. Bring a written plan for the work that remains after the timebox. [Pentice brief, pp. 2–4](../../Pentice_Forward-Engineer_Challenge_Type-A.pdf#page=2)
+- The brief budgets about four hours for the build and allows a partial delivery with a written plan. The hiring email gives 48 hours from its timestamp to submit and replaces the live session in the PDF with a short async defense for candidates who pass. [Pentice brief, pp. 2–3](../../Pentice_Forward-Engineer_Challenge_Type-A.pdf#page=2)
+- Reply to the hiring email with a public GitHub link or a ZIP archive. The README must contain `HOW TO RUN`, `ASSUMPTIONS`, `NOT BUILT`, `AI LOG`, and `TIME SPENT`, with the five product decisions recorded under `ASSUMPTIONS`. [Submission README](../README.md)
+- The documented HTTP walkthroughs cover a synthetic guest attempt, the weighted result, and the most-missed report. Switching the configured Markdown URL exercises the other building. For the async defense, be ready to explain the data flow, attempt immutability, reload behavior, scoring tradeoffs, and the generation fallback. [Pentice brief, pp. 2–4](../../Pentice_Forward-Engineer_Challenge_Type-A.pdf#page=2)
 
 ## Checkpoint after tooling review
 

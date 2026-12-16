@@ -19,6 +19,8 @@ Environment variable names are listed in [`.env.example`](.env.example) (`HOUSE_
 
 ### Local HTTP demo
 
+The app exposes guest attempts and front-desk reports through a local REST API. The walkthroughs below exercise the quiz and reporting flows with documented HTTP calls.
+
 `npm start` runs the built server, so build first.
 
 ```sh
@@ -176,6 +178,7 @@ The [engineering proposal](docs/engineering-proposal.md) is the project design r
 The tooling scaffold, deterministic scorer, attempt persistence in SQLite (with `rulesVersion` snapshots), front desk reports, configured rules fetching, bounded Groq generation and fallback, and the local HTTP server for Harbor Lofts and Pine Court are implemented. The server listens on loopback only and has no authentication. The following application work is pending.
 
 - Retake eligibility, rule agreement and passing, and quiz delivery to guests.
+- The optional browser quiz interface.
 - Authentication and access control for the front desk routes.
 - Multiple question-generation strategies and filtering out questions a guest previously answered correctly.
 - Hosted LLM tracing and token-usage reporting. The local demo provides opt-in generation outcome logs.
