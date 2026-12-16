@@ -5,6 +5,7 @@ import { openSqliteAttemptStore } from "../adapters/sqlite-attempt-store.js";
 import { createAttempts } from "../application/attempts.js";
 import type { Quiz } from "../application/attempts.js";
 import { createFrontDesk } from "../application/front-desk.js";
+import { createConfiguredQuizSource } from "./quiz-source.js";
 import { createQuizServer } from "./server.js";
 
 const HOST = "127.0.0.1";
@@ -13,10 +14,21 @@ const PORT = 3000;
 // Resolved from the compiled file in dist/src/http.
 const root = new URL("../../../", import.meta.url);
 
-// A checked-in, reviewed fixture, so it is not revalidated here.
-const quiz = JSON.parse(
-  readFileSync(new URL("docs/fixtures/harbor-lofts-quiz.json", root), "utf8"),
-) as Quiz;
+function loadFixture(filename: string): Quiz {
+  // Checked-in, reviewed fixtures, so they are not revalidated here.
+  return JSON.parse(
+    readFileSync(new URL(`docs/fixtures/${filename}`, root), "utf8"),
+  ) as Quiz;
+}
+
+const quizSource = createConfiguredQuizSource({
+  houseRulesUrl: process.env["HOUSE_RULES_URL"],
+  groqApiKey: process.env["GROQ_API_KEY"],
+  fixtures: {
+    harborLofts: loadFixture("harbor-lofts-quiz.json"),
+    pineCourt: loadFixture("pine-court-quiz.json"),
+  },
+});
 
 const dataDirectory = new URL("data/", root);
 mkdirSync(dataDirectory, { recursive: true });
@@ -26,7 +38,7 @@ const store = openSqliteAttemptStore(
 
 const server = createQuizServer(
   createAttempts(store),
-  quiz,
+  quizSource,
   createFrontDesk(store),
 );
 server.listen(PORT, HOST, () => {

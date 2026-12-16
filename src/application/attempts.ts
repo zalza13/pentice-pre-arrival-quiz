@@ -36,6 +36,7 @@ export type Submission = {
 export type Attempt = {
   id: string;
   quiz: Quiz;
+  rulesVersion?: string;
   submission: Submission | null;
 };
 
@@ -46,7 +47,7 @@ export type SubmitResult =
   | { outcome: "invalid_response"; issues: ScoringIssue[] };
 
 export type AttemptStore = {
-  insert(attempt: { id: string; quiz: Quiz }): void;
+  insert(attempt: { id: string; quiz: Quiz; rulesVersion?: string }): void;
   find(id: string): Attempt | undefined;
   /** Saves only while the attempt has no submission. False if nothing saved. */
   saveSubmission(id: string, submission: Submission): boolean;
@@ -57,9 +58,11 @@ export function createAttempts(store: AttemptStore) {
     return store.find(id);
   }
 
-  function startAttempt(quiz: Quiz): Attempt {
+  function startAttempt(quiz: Quiz, rulesVersion?: string): Attempt {
     const id = randomUUID();
-    store.insert({ id, quiz });
+    store.insert(
+      rulesVersion === undefined ? { id, quiz } : { id, quiz, rulesVersion },
+    );
     // Return the stored copy, which later changes to `quiz` cannot reach.
     return store.find(id)!;
   }

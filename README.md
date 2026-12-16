@@ -13,7 +13,9 @@ npm run typecheck
 npm test
 ```
 
-`npm test` cleans generated output, rebuilds, and runs the compiled tests. In PowerShell, use `npm.cmd` if the execution policy blocks `npm`. No environment variables or API keys are needed yet.
+`npm test` cleans generated output, rebuilds, and runs the compiled tests. In PowerShell, use `npm.cmd` if the execution policy blocks `npm`.
+
+Environment variable names are listed in [`.env.example`](.env.example) (`HOUSE_RULES_URL=` and `GROQ_API_KEY=`, both blank by default). No environment variables or API keys are required for `npm test` or the default offline Harbor Lofts demo.
 
 ### Local HTTP demo
 
@@ -24,9 +26,37 @@ npm run build
 npm start
 ```
 
-The server listens on `http://127.0.0.1:3000`, serves only the Harbor Lofts quiz, and keeps attempts in `data/attempts.sqlite` across restarts. Stop it with Ctrl+C.
+The server listens on `http://127.0.0.1:3000` and keeps attempts in `data/attempts.sqlite` across restarts. Stop it with Ctrl+C.
 
-An attempt is one saved copy of the quiz with its own ID. Reloading it returns the same questions and, once submitted, the saved result. Only the first valid submission is kept. A repeat gets 409, and an invalid submission gets 400 and leaves the attempt open. A missing attempt or route gets 404.
+- **Offline Harbor Lofts demo (default):** When `HOUSE_RULES_URL` is unset or blank, `POST /attempts` serves the vetted Harbor Lofts fixture without network calls.
+- **Reproducible, keyless fallback demo (both buildings):** Set `HOUSE_RULES_URL` to one of the two verified raw Markdown URLs below and leave `GROQ_API_KEY` unset or blank. On each `POST /attempts`, the server fetches the live Markdown over HTTPS, verifies its SHA-256 `rulesVersion` against that building's pinned fallback hash, and serves the matching vetted quiz. If the remote fetch fails or the downloaded bytes no longer match the verified hash, `POST /attempts` returns HTTP `503` (`{"error":"Quiz temporarily unavailable."}`) and creates no attempt.
+- **Live Groq generation:** Set both `HOUSE_RULES_URL` and a nonblank `GROQ_API_KEY`. The server calls Groq (`openai/gpt-oss-20b`) within one shared 12-second deadline (at most one generation call plus one targeted repair), validates the output, and falls back to the vetted fixture only if the building and verified `rulesVersion` both match.
+
+Verified raw house-rules URLs:
+
+- Harbor Lofts: `https://gist.githubusercontent.com/zalza13/5840e52965f33e3723aab04496e19fe8/raw/66767148f65fc87e34e938a905faf220e024f7fc/house-rules-harbor-lofts.md`
+- Pine Court Residences: `https://gist.githubusercontent.com/zalza13/5840e52965f33e3723aab04496e19fe8/raw/ac33ed9daf615aff9b5e970e2fd499f0b3890c77/house-rules-pine-court.md`
+
+Switch buildings by setting `HOUSE_RULES_URL` before starting the server (unknown filenames fail fast at startup):
+
+PowerShell (keyless Pine Court fallback demo):
+
+```powershell
+$env:HOUSE_RULES_URL = "https://gist.githubusercontent.com/zalza13/5840e52965f33e3723aab04496e19fe8/raw/ac33ed9daf615aff9b5e970e2fd499f0b3890c77/house-rules-pine-court.md"
+Remove-Item Env:GROQ_API_KEY -ErrorAction SilentlyContinue
+npm.cmd start
+```
+
+Bash or zsh (keyless Pine Court fallback demo):
+
+```sh
+HOUSE_RULES_URL="https://gist.githubusercontent.com/zalza13/5840e52965f33e3723aab04496e19fe8/raw/ac33ed9daf615aff9b5e970e2fd499f0b3890c77/house-rules-pine-court.md" \
+  GROQ_API_KEY="" npm start
+```
+
+Swap the URL to `house-rules-harbor-lofts.md` to switch back to Harbor Lofts, or set `GROQ_API_KEY` to enable live generation. Existing attempts in `data/attempts.sqlite` keep reloading and scoring against their saved quiz snapshot and `rulesVersion` even after switching `HOUSE_RULES_URL`.
+
+An attempt is one saved copy of the quiz (with its `rulesVersion`) under its own ID. Reloading it returns the same questions and, once submitted, the saved result. Only the first valid submission is kept. A repeat gets 409, and an invalid submission gets 400 and leaves the attempt open. A missing attempt or route gets 404, and an unavailable quiz source gets 503.
 
 With the server running, paste one of these into a second terminal. Each one starts an attempt, reloads it, submits answers, and reloads it again.
 
@@ -105,13 +135,12 @@ Draft for review. Each line records a working answer to one decision in the Pent
 
 **Approved scoring assumption.** Multiple-answer questions award proportional credit for correct picks and deduct proportional credit for incorrect picks, with a floor of zero. Each question has at least one incorrect option. Partial credit counts as a miss, and scores are rounded only for display. [Approved scoring contract](docs/grading-draft.md#approved-scoring-contract)
 
-The [engineering proposal](docs/engineering-proposal.md) is the project design reference. The current HTTP demo uses a vetted Harbor Lofts fixture. The standalone Groq service has a shared 12-second deadline for generation and one targeted repair, and it has been verified with stubbed provider responses. The [agent workflow](docs/agent-workflow.md#project-inputs) records the brief's requirements, and the [grading draft](docs/grading-draft.md#verified-house-rules-and-fallback-versions) records the verified public rules URLs and hashes.
+The [engineering proposal](docs/engineering-proposal.md) is the project design reference. The HTTP server defaults to the offline Harbor Lofts fixture when `HOUSE_RULES_URL` is unset or blank, and otherwise fetches the configured raw Markdown URL for Harbor Lofts or Pine Court, runs Groq generation when `GROQ_API_KEY` is nonblank within one shared 12-second deadline (generation plus at most one targeted repair), and uses the building's vetted fallback only when its independently verified `rulesVersion` matches the fetched bytes. The [agent workflow](docs/agent-workflow.md#project-inputs) records the brief's requirements, and the [grading draft](docs/grading-draft.md#verified-house-rules-and-fallback-versions) records the verified public rules URLs and hashes.
 
 ## NOT BUILT
 
-The tooling scaffold, deterministic scorer, attempt persistence in SQLite, and a local HTTP demo of the Harbor Lofts fixture are implemented. The demo listens on loopback only and has no authentication. The following application work is pending.
+The tooling scaffold, deterministic scorer, attempt persistence in SQLite (with `rulesVersion` snapshots), front desk reports, configured rules fetching, bounded Groq generation and fallback, and the local HTTP server for Harbor Lofts and Pine Court are implemented. The server listens on loopback only and has no authentication. The following application work is pending.
 
-- Selecting Harbor Lofts or Pine Court through a configured raw rules URL and using the Groq generation and fallback service when starting an HTTP attempt.
 - Retake eligibility, rule agreement and passing, and quiz delivery to guests.
 - Authentication and access control for the front desk routes.
 - Deployment.

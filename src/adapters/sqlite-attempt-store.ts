@@ -5,7 +5,12 @@ import type { FrontDeskStore } from "../application/front-desk.js";
 
 type AttemptRow = {
   quiz_json: string;
+  rules_version: string | null;
   submission_json: string | null;
+};
+
+type ColumnInfo = {
+  name: string;
 };
 
 function prepareStatements(database: DatabaseSync) {
@@ -13,16 +18,24 @@ function prepareStatements(database: DatabaseSync) {
     CREATE TABLE IF NOT EXISTS attempts (
       id TEXT PRIMARY KEY,
       quiz_json TEXT NOT NULL,
+      rules_version TEXT,
       submission_json TEXT
     ) STRICT
   `);
 
+  const columns = database
+    .prepare("PRAGMA table_info(attempts)")
+    .all() as ColumnInfo[];
+  if (!columns.some((column) => column.name === "rules_version")) {
+    database.exec("ALTER TABLE attempts ADD COLUMN rules_version TEXT");
+  }
+
   return {
     insert: database.prepare(
-      "INSERT INTO attempts (id, quiz_json) VALUES (?, ?)",
+      "INSERT INTO attempts (id, quiz_json, rules_version) VALUES (?, ?, ?)",
     ),
     select: database.prepare(
-      "SELECT quiz_json, submission_json FROM attempts WHERE id = ?",
+      "SELECT quiz_json, rules_version, submission_json FROM attempts WHERE id = ?",
     ),
     update: database.prepare(
       `UPDATE attempts SET submission_json = ?
@@ -49,8 +62,8 @@ export function openSqliteAttemptStore(
   const { insert, select, update, selectSubmitted } = statements;
 
   return {
-    insert({ id, quiz }) {
-      insert.run(id, JSON.stringify(quiz));
+    insert({ id, quiz, rulesVersion }) {
+      insert.run(id, JSON.stringify(quiz), rulesVersion ?? null);
     },
 
     find(id) {
@@ -59,14 +72,18 @@ export function openSqliteAttemptStore(
       if (row === undefined) {
         return undefined;
       }
-      return {
-        id,
-        quiz: JSON.parse(row.quiz_json),
-        submission:
-          row.submission_json === null
-            ? null
-            : JSON.parse(row.submission_json),
-      };
+      const submission =
+        row.submission_json === null
+          ? null
+          : JSON.parse(row.submission_json);
+      return row.rules_version === null
+        ? { id, quiz: JSON.parse(row.quiz_json), submission }
+        : {
+            id,
+            quiz: JSON.parse(row.quiz_json),
+            rulesVersion: row.rules_version,
+            submission,
+          };
     },
 
     saveSubmission(id, submission) {

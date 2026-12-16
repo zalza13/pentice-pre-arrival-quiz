@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { DatabaseSync } from "node:sqlite";
 import test from "node:test";
 import type { TestContext } from "node:test";
 
@@ -161,5 +162,56 @@ test("reports an attempt that does not exist", async (t) => {
   assert.equal(loadAttempt("missing"), undefined);
   assert.deepEqual(submitAttempt("missing", answers), {
     outcome: "unknown_attempt",
+  });
+});
+
+test("persists rulesVersion with new snapshots and still reads legacy 3-column snapshots", async (t) => {
+  const directory = await mkdtemp(path.join(tmpdir(), "pentice-legacy-"));
+  const dbPath = path.join(directory, "attempts.sqlite");
+  let store: ReturnType<typeof openSqliteAttemptStore> | undefined;
+  t.after(async () => {
+    store?.close();
+    store = undefined;
+    await rm(directory, { recursive: true });
+  });
+
+  const quiz = await readQuiz();
+  const legacyId = "legacy-attempt-1";
+
+  // Seed a pre-migration 3-column database (no rules_version column).
+  const legacyDb = new DatabaseSync(dbPath);
+  legacyDb.exec(`
+    CREATE TABLE attempts (
+      id TEXT PRIMARY KEY,
+      quiz_json TEXT NOT NULL,
+      submission_json TEXT
+    ) STRICT
+  `);
+  legacyDb
+    .prepare("INSERT INTO attempts (id, quiz_json) VALUES (?, ?)")
+    .run(legacyId, JSON.stringify(quiz));
+  legacyDb.close();
+
+  store = openSqliteAttemptStore(dbPath);
+  const attempts = createAttempts(store);
+
+  // Older snapshot reloads cleanly without rulesVersion and still scores.
+  const loadedLegacy = attempts.loadAttempt(legacyId);
+  assert.deepEqual(loadedLegacy, { id: legacyId, quiz, submission: null });
+  assert.equal(attempts.submitAttempt(legacyId, answers).outcome, "saved");
+
+  // New attempt stores quiz and rulesVersion together and survives reopen.
+  const version =
+    "49c87a6a823a24889302860f74faf810a9816dab1a64a63aabe6588e46cb9a71";
+  const created = attempts.startAttempt(quiz, version);
+  assert.equal(created.rulesVersion, version);
+
+  store.close();
+  store = openSqliteAttemptStore(dbPath);
+  assert.deepEqual(createAttempts(store).loadAttempt(created.id), {
+    id: created.id,
+    quiz,
+    rulesVersion: version,
+    submission: null,
   });
 });

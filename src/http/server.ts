@@ -9,6 +9,7 @@ import type {
 } from "../application/attempts.js";
 import type { createFrontDesk } from "../application/front-desk.js";
 import type { Answer } from "../domain/scoring.js";
+import type { QuizSource } from "./quiz-source.js";
 
 type Attempts = ReturnType<typeof createAttempts>;
 
@@ -20,16 +21,21 @@ type Reply = { status: number; body: unknown };
 const MAX_BODY_BYTES = 16 * 1024;
 
 /**
- * Serves attempts at `quiz`, plus the front desk reports when `frontDesk` is
- * given. Neither has authentication. The caller listens and closes.
+ * Serves attempts from `quizOrSource`, plus the front desk reports when
+ * `frontDesk` is given. Neither has authentication. The caller listens and closes.
  */
 export function createQuizServer(
   attempts: Attempts,
-  quiz: Quiz,
+  quizOrSource: Quiz | QuizSource,
   frontDesk?: FrontDesk,
 ): Server {
+  const quizSource: QuizSource =
+    typeof quizOrSource === "function"
+      ? quizOrSource
+      : async () => ({ outcome: "ready", quiz: quizOrSource });
+
   return createServer((request, response) => {
-    route(attempts, quiz, frontDesk, request)
+    route(attempts, quizSource, frontDesk, request)
       .then((reply) => send(response, reply))
       .catch((error: unknown) => {
         console.error(error);
@@ -40,7 +46,7 @@ export function createQuizServer(
 
 async function route(
   attempts: Attempts,
-  quiz: Quiz,
+  quizSource: QuizSource,
   frontDesk: FrontDesk | undefined,
   request: IncomingMessage,
 ): Promise<Reply> {
@@ -48,7 +54,16 @@ async function route(
   const path = url.split("?", 1)[0]!;
 
   if (method === "POST" && path === "/attempts") {
-    return { status: 201, body: toPublicAttempt(attempts.startAttempt(quiz)) };
+    const resolved = await quizSource();
+    if (resolved.outcome === "unavailable") {
+      return failure(503, "Quiz temporarily unavailable.");
+    }
+    return {
+      status: 201,
+      body: toPublicAttempt(
+        attempts.startAttempt(resolved.quiz, resolved.rulesVersion),
+      ),
+    };
   }
 
   const [, readId] = /^\/attempts\/([^/]+)$/.exec(path) ?? [];
