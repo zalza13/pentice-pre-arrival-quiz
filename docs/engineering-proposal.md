@@ -1,6 +1,6 @@
 # Engineering proposal
 
-**Pending human approval.** P1, P2, and P3 are proposed project practices. Treat them as recommendations until the human explicitly approves the items to adopt. The challenge requirements are in the [agent workflow](agent-workflow.md#project-inputs).
+**Design status.** The first tooling slice in P2 is approved. P1, P3, and further tooling decisions remain proposals for human approval. The challenge requirements are in the [agent workflow](agent-workflow.md#project-inputs).
 
 ## P1. One deployable backend with Clean Architecture boundaries
 
@@ -8,17 +8,19 @@ Use a single Node.js application with a small core and adapters. Keep determinis
 
 | Part | Responsibility |
 | --- | --- |
-| Domain | Question and answer invariants, deterministic scoring and weights, and agreed attempt rules. |
-| Application | Coordinate generation, starting or loading an attempt, submission, and operations reporting. Define the contracts it needs for I/O. |
-| Adapters and startup | Translate HTTP requests, fetch Markdown, call the LLM, persist attempts, and wire the application together. |
+| Domain | Enforce quiz and answer invariants, calculate deterministic scores and weights, and apply the agreed attempt rules. |
+| Application | Own the generation sequence, including schema and grounding checks, applying domain invariants, the shared deadline, any repair call, and fallback. Coordinate starting or loading an attempt, submission, and operations reporting. |
+| Adapters and startup | Translate HTTP requests, fetch Markdown, store quizzes and attempts, and wire the application together. The LLM adapter makes one provider call per invocation with SDK retries disabled and returns the model payload for application validation. |
 
-Keep the runtime agent focused on question generation from the selected building's rules. Validate its result before presenting or storing questions. Use deterministic application logic for grading and reporting. A timeout or rejected result should take the approved fallback path. A fallback quiz should be grounded in the same building's rules. [Pentice brief, pp. 2–4](../../Pentice_Forward-Engineer_Challenge_Type-A.pdf#page=2), [OWASP LLM prompt and output guidance](https://github.com/OWASP/CheatSheetSeries/blob/master/cheatsheets/LLM_Prompt_Injection_Prevention_Cheat_Sheet.md)
+Give each stored quiz snapshot its own quiz ID and record the building and a hash of the source Markdown. Use the building and hash to select a vetted fallback for the same rules version. An attempt references the specific snapshot used for scoring, so multiple quizzes can share a rules version while retaining their own questions, options, answer key, and weights. Confirm the freeze point in the attempt recipe. [Pentice brief, pp. 2–4](../../Pentice_Forward-Engineer_Challenge_Type-A.pdf#page=2), [Groq SDK retry configuration](https://github.com/groq/groq-typescript#retries)
 
 ## P2. A small TypeScript toolchain with repeatable checks
 
 - Select and record a supported Node.js LTS major that works on the intended host. Agree on the package manager, module system, TypeScript version, and build command in the tooling slice. Keep development and verification on the agreed runtime and commit the package manager's lockfile. [Node.js Release Working Group](https://github.com/nodejs/Release#release-schedule), [Node.js dependency guidance](https://github.com/nodejs/learn/blob/main/pages/getting-started/security-best-practices.md)
 - Enable TypeScript `strict` and run an explicit compiler check such as `tsc --noEmit` when the build supports that check. Keep runtime module resolution and TypeScript settings aligned. [TypeScript strict option source](https://github.com/microsoft/TypeScript-Website/blob/v2/packages/tsconfig-reference/copy/en/options/strict.md), [TypeScript module reference](https://www.typescriptlang.org/docs/handbook/modules/reference.html), [Node.js TypeScript source documentation](https://raw.githubusercontent.com/nodejs/node/main/doc/api/typescript.md)
 - Start with a small test runner such as `node:test` if it suits the approved setup. Exercise scoring with table-driven examples and test the integration paths affected by each slice, including malformed generation and timeout fallback. Use controllable provider responses for repeatable tests. [Node.js test runner source documentation](https://raw.githubusercontent.com/nodejs/node/main/doc/api/test.md)
+
+**Approved first tooling slice.** Use Node.js 24.16.0, npm 11.13.0, ESM, strict TypeScript with `NodeNext` resolution, and one compiled smoke test. Pin `typescript@7.0.2` and `@types/node@24.19.5` as development dependencies. Run `tsc -p tsconfig.json` through `npm run build`, `tsc -p tsconfig.json --noEmit` through `npm run typecheck`, and the build followed by `node --test "dist/test/**/*.test.js"` through `npm test`. Limit the scaffold to package and compiler configuration, ignore rules, and the smoke test. Add feature folders with their first implementation and `.env.example` with the first environment-backed configuration. [TypeScript 7.0.2 release](https://github.com/microsoft/TypeScript/releases/tag/v7.0.2), [Node.js type definitions](https://www.npmjs.com/package/%40types/node?activeTab=versions), [TypeScript module reference](https://www.typescriptlang.org/docs/handbook/modules/reference.html), [Node.js 24 test runner](https://nodejs.org/download/release/v24.16.0/docs/api/test.html#running-tests-from-the-command-line)
 
 ## P3. Controls for the three external boundaries
 
@@ -28,13 +30,13 @@ Keep the runtime agent focused on question generation from the selected building
 
 ## Candidate task order
 
-Use this as a planning outline. Turn only the selected slice into a recipe, after settling the decisions that affect it.
+Use this as a planning outline. Settle the decisions for the selected slice before drafting its recipe. The first end-to-end milestone uses a vetted synthetic quiz as the question source. Add Markdown fetching and LLM generation behind that source after a guest can complete and persist an attempt over HTTP.
 
 | Slice | Decide before implementation | Completion evidence |
 | --- | --- | --- |
 | Tooling | Node major, package manager, module format, compiler and test commands. | The agreed runtime and checks run locally. |
 | Scoring | Mixed selections and excess selections, empty and duplicate answers, precision and rounding, and when a partially correct answer counts as missed. | Hand-calculated examples agree with unit tests for per-question scores and geometric weighting. |
-| Rules and generation | URL configuration, prompt and model contracts, unsupported questions, and fallback behavior. Split fetching and generation into separate recipes if their contracts can be tested independently. | Both supplied buildings work through configuration, and invalid or timed-out model results take the expected fallback path. |
-| Attempts and storage | Attempt lifecycle, reload and retry behavior, retakes, snapshot immutability, and SQLite driver choice. | Database integration checks show how an attempt persists and what a reload or duplicate submission does. |
-| Guest API | Exact operations, request and response shapes, access rules, and when answers are revealed. Decide whether delivery is in scope for the challenge build and, if so, the trigger and channel. | Documented HTTP calls show a guest completing a persisted attempt. |
-| Front desk results | Passing, who can see which results, what counts as a miss, and how to group and use the most-missed list. | A synthetic dataset produces the agreed per-attempt result and front desk report. |
+| Attempts and storage | Attempt lifecycle, reload and retry behavior, retakes, snapshot immutability, and SQLite driver choice. Use a vetted synthetic quiz for the first flow. | Database integration checks show how an attempt persists and what a reload or duplicate submission does. |
+| Guest API and first HTTP demo | Exact operations, request and response shapes, access rules, and when answers are revealed. Decide whether delivery is in scope for the challenge build and, if so, the trigger and channel. | Documented HTTP calls start an attempt, submit answers, persist the weighted score, and return the per-attempt misses. |
+| Rules and generation | URL configuration, prompt and model contracts, grounding, and fallback behavior. Keep the quiz source contract used by the first HTTP demo. | Both buildings work through configuration, and invalid or timed-out model results take the expected fallback path. |
+| Front desk reporting | Passing, who can see which results, what counts as a miss, and how to group and use the most-missed list across attempts. | A synthetic dataset produces the agreed front desk report. |

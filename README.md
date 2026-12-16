@@ -26,4 +26,6 @@ Draft for review. Each line records a working answer to one decision in the Pent
 
 ## Project status
 
-The project is in pre-implementation setup. The [agent workflow](docs/agent-workflow.md#project-inputs) records the brief's requirements for documenting the attempt lifecycle, reload behavior, and HTTP calls if the optional UI is omitted. The [grading draft](docs/grading-draft.md) tracks decisions and evidence for the final README and walkthrough.
+The tooling phase is approved. It covers the Node.js and TypeScript scaffold, build and type-check commands, and one compiled smoke test. Application features will follow in separate recipes.
+
+The [engineering proposal](docs/engineering-proposal.md) is the project design reference. It contains the proposed architecture and task order as well as the approved tooling slice. The [agent workflow](docs/agent-workflow.md#project-inputs) records the brief's requirements, and the [grading draft](docs/grading-draft.md) tracks decisions and evidence for the walkthrough.
