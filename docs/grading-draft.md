@@ -11,6 +11,29 @@ The approved stack is Node.js and TypeScript, GroqCloud with `openai/gpt-oss-20b
 - The brief budgets about four hours for the build and explicitly allows a partial delivery with a written plan for the remaining work. The roughly 90-minute live session covers a walkthrough and defense, collaborative implementation or a live change, an AI PR review, and unaided questions. [Pentice brief, pp. 2–3](../../Pentice_Forward-Engineer_Challenge_Type-A.pdf#page=2)
 - **Proposed demo scope.** Show a synthetic guest completing the quiz through documented HTTP calls, then show the saved attempt, weighted score, and missed questions. Change the configured raw Markdown URL to demonstrate the other building. Keep the walkthrough focused on the data flow, attempt immutability, reload behavior, and the tested generation fallback. Bring a written plan for the work that remains after the timebox. [Pentice brief, pp. 2–4](../../Pentice_Forward-Engineer_Challenge_Type-A.pdf#page=2)
 
+## Checkpoint after tooling review
+
+Percentages estimate completion of each deliverable. The time caps are a planning budget for the four-hour window. Actual elapsed time is unknown.
+
+| Task | Done | Status and next outcome | Time cap |
+| --- | ---: | --- | ---: |
+| Agent setup and architecture review | 100% | Instructions, workflow, baseline commits, and Opus review are complete. | Done |
+| Tooling scaffold | 100% | Build, type-check, smoke test, and stale-output cleanup verified. The scaffold is the baseline for the scoring slice. | Done |
+| Product decisions | 50% | Five README decisions are drafted. Resolve mixed selections and rounding first, then settle decisions as each recipe needs them. | 15 min |
+| Deterministic scoring | 0% | Implement and test per-question scores and weighted averaging. | 30 min |
+| Attempts and SQLite | 0% | Use a vetted synthetic quiz, persist the attempt and its result, and verify reload behavior. | 45 min |
+| First HTTP demo | 0% | Document calls to start and submit a quiz and show the saved score and per-attempt misses. | 30 min |
+| Publish and fetch house rules | 20% | Both local fixtures are verified. Publish the raw files and fetch each through configuration. | 15 min |
+| Groq generation and fallback | 0% | Validate quizzes against the rules, bound retries and timeouts, and test fallback. Add provider secret names to `.env.example`. | 45 min |
+| Front desk results | 0% | Show guest outcomes and aggregate the most-missed questions. | 15 min |
+| Installation and deployment instructions | 0% | Write copy-ready README instructions and verify them from a fresh checkout using only the documented prerequisites and credentials. | 20 min |
+| Grading evidence and walkthrough | 20% | Evidence outline exists. Verify the demo and list unfinished work for the live session. | 15 min |
+| Buffer | — | Use for the core flow and grading checks. | 10 min |
+
+The caps total 240 minutes. Target a runnable fixture-backed HTTP demo by the two-hour mark and add rules fetching and Groq generation next. Langfuse is a planned extra at 0% and can use spare time after the core demo, installation handoff, and grading checks. Multiple generation strategies and non-repeating retakes are outside this time budget.
+
+The README handoff should cover the required Node.js and npm versions, `npm ci`, environment setup from `.env.example` and which paths require a Groq key, both raw rules URLs and how to switch between them, the SQLite file location and persistence, build and startup commands, and a copy-ready HTTP smoke test with the expected result. Include the port and persistent storage settings needed to run on another host. Verify that a person or coding agent can follow the steps without files or shell settings from the original workspace.
+
 ## Criteria and evidence to collect
 
 | Criterion | Draft notes for the final answer | Evidence to collect |
