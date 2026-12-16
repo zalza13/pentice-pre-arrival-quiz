@@ -1,6 +1,6 @@
 # Pentice grading notes — DRAFT
 
-Use this working note to prepare the final README and walkthrough answers. As decisions are approved or behavior is verified during this project, record the decision, the relevant file or command, and the observed result. The scoring and SQLite attempts slices have been independently verified. [Pentice brief, p. 4](../../Pentice_Forward-Engineer_Challenge_Type-A.pdf#page=4)
+Use this working note to prepare the final README and walkthrough answers. As decisions are approved or behavior is verified during this project, record the decision, the relevant file or command, and the observed result. Scoring, SQLite persistence, and the local HTTP demo have been independently verified. [Pentice brief, p. 4](../../Pentice_Forward-Engineer_Challenge_Type-A.pdf#page=4)
 
 ## Confirmed context
 
@@ -14,7 +14,7 @@ The approved stack is Node.js and TypeScript, GroqCloud with `openai/gpt-oss-20b
 
 ## Checkpoint after tooling review
 
-Percentages estimate completion against the four-hour plan. At the 12:45 checkpoint on December 16, the repository creation timestamp was about 2 hours 14 minutes earlier, and the first agent setup files were about 1 hour 48 minutes earlier. These are wall-clock measures that include pauses. Actual work time is pending the owner’s time log.
+Percentages estimate completion against the four-hour plan. The project clock starts at the first assistant activity in this session, 10:53:12 local time on December 16. At the 13:07 checkpoint, about 2 hours 15 minutes of wall-clock time had elapsed (56% of the window), with about 1 hour 45 minutes remaining. Actual work time is pending the owner’s time log.
 
 | Task | Done | Status and next outcome | Time cap |
 | --- | ---: | --- | ---: |
@@ -23,15 +23,15 @@ Percentages estimate completion against the four-hour plan. At the 12:45 checkpo
 | Product decisions | 60% | Scoring and the first attempt lifecycle are settled. Finalize the remaining README decisions as their slices need them. | 15 min |
 | Deterministic scoring | 100% | Scorer, typed submission validation, and tests independently verified. | 30 min |
 | Attempts and SQLite | 100% | The [Harbor Lofts fixture](fixtures/harbor-lofts-quiz.json) works with SQLite. All 38 tests passed on independent review, with reload, first-submission behavior, and setup-failure cleanup verified. | 45 min |
-| First HTTP demo | 0% | Document calls to start and submit a quiz and show the saved score and per-attempt misses. | 30 min |
-| Publish and fetch house rules | 20% | Both local rules files and quiz fixtures are verified. Publish the raw rules and fetch each through configuration. | 15 min |
-| Groq generation and fallback | 0% | Validate quizzes against the rules, bound retries and timeouts, and test fallback. Add provider secret names to `.env.example`. | 45 min |
+| First HTTP demo | 100% | Sonnet reported about 3 minutes of implementation. Independent checks passed 41 tests and verified 3.64 with only q2 missed across a server restart. The README includes the walkthrough. | 30 min |
+| Publish and fetch house rules | 60% | The adapter passed six tests on independent review. Publish both Markdown files and verify the adapter against their actual raw URLs. | 15 min |
+| Groq generation and fallback | 25% | Prompt drafts and the standalone validator are ready. Connect the provider, bound retries and timeouts, and test fallback. Add provider secret names to `.env.example`. | 45 min |
 | Front desk results | 0% | Show guest outcomes and aggregate the most-missed questions. | 15 min |
-| Installation and deployment instructions | 20% | README tooling commands are ready. Add application startup and deployment settings, then verify from a fresh checkout. | 20 min |
+| Installation and deployment instructions | 40% | README covers installation, local startup, the SQLite path, and HTTP examples. Final environment setup and fresh-checkout verification are pending. | 20 min |
 | Grading evidence, submission, and walkthrough | 40% | Scoring and persistence evidence and the submission headings are in place. Verify the HTTP demo, list unfinished work, and complete the time log. | 15 min |
 | Buffer | — | Use for the core flow and grading checks. | 10 min |
 
-The caps total 240 minutes. Scoring and attempts account for 75 minutes of completed planned work. Including partial deliverables, weighted completion is about 40%. The first fixture-backed HTTP demo is the next milestone. Protect the 20-minute installation handoff. Langfuse can use spare time after the core demo and grading checks. Multiple generation strategies and non-repeating retakes are outside this time budget.
+The caps total 240 minutes. Scoring, attempts, and the HTTP demo account for 105 minutes of completed planned work. Including partial deliverables, weighted completion is about 62%. Publishing and verifying the raw rules URLs comes next, alongside connecting Groq generation and fallback. Protect the 20-minute installation handoff. Langfuse can use spare time after the core demo and grading checks. Multiple generation strategies and non-repeating retakes are outside this time budget.
 
 The README handoff should cover the required Node.js and npm versions, `npm ci`, environment setup from `.env.example` and which paths require a Groq key, both raw rules URLs and how to switch between them, the SQLite file location and persistence, build and startup commands, and a copy-ready HTTP smoke test with the expected result. Include the port and persistent storage settings needed to run on another host. Verify that a person or coding agent can follow the steps without files or shell settings from the original workspace.
 
@@ -39,7 +39,7 @@ The README handoff should cover the required Node.js and npm versions, `npm ci`,
 
 | Criterion | Draft notes for the final answer | Evidence to collect |
 | --- | --- | --- |
-| Validate prompts and structured output | Describe the input checks before generation and the checks on model output before it reaches a guest. The brief calls for 5–8 questions with four options apiece. Explain how the approved policy handles unsupported questions and malformed output without crashing the quiz. | Show a valid result and a test with invalid model output that reaches the expected recovery path. |
+| Validate prompts and structured output | The standalone validator checks quiz shape, source excerpts, keyed dollar amounts, and the order of supported clock ranges. Full semantic verification and the recovery flow are pending. | Independent checks accepted both fixtures against the complete local Markdown and rejected a false deposit key and reversed quiet hours. The shared suite passed all 57 tests. [Validator tests](../test/validate-generated-quiz.test.ts) |
 | Deterministic, tested scoring | The scorer applies the approved multiple-answer penalty and returns unrounded scores weighted by `1.1^i`. It rejects invalid typed submissions before producing scores. | Independent review passed `npm run typecheck` and `npm test` (34 tests). An additional check covered all 166 valid key and selection combinations for a four-option question. [Scoring tests](../test/scoring.test.ts) |
 | LLM timeout and fallback | Record the configured generation deadline, the failures that trigger fallback, and what the guest receives. The deadline and fallback behavior are pending. | Force the model call to time out and record the response. |
 | Secret names in `.env.example` | Record the environment variable names used for Groq and any enabled trace exporter. Keep credential values outside tracked files. | Show `.env.example` and verify the tracked files contain no credential values. |
@@ -50,7 +50,7 @@ The README handoff should cover the required Node.js and npm versions, `npm ci`,
 - **Grounding.** Require a supporting excerpt from the active rules for each keyed answer and check factual support separately from the JSON schema. A useful failure case is a well-formed Pine Court question that claims a deposit is held when that building’s rules say otherwise. The approach for checking factual support is still open. [Groq structured outputs](https://console.groq.com/docs/structured-outputs), [Anthropic grounding guidance](https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/reduce-hallucinations)
 - **Retry and fallback.** The proposed limit is two model calls total under one overall deadline, owned by the application generation use case with SDK retries disabled. Use the second call only if rejected questions leave the quiz incomplete, and send the rejection reasons with the same source rules. Timeouts and provider failures go to fallback. Test a successful repair, exhausted repair, and a timeout. Use a vetted quiz for the same building and rules version when available, with a clear temporary-unavailable response otherwise. The timeout value and fallback asset selection are pending. [P1 architecture proposal](engineering-proposal.md#p1-one-deployable-backend-with-clean-architecture-boundaries), [AWS retry guidance](https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/), [Groq SDK retries](https://github.com/groq/groq-typescript#retries)
 - **Scoring and passing.** Keep the weighted score as a separate result from the proposed pass rule of full credit on every question plus explicit agreement to follow the published rules. To demonstrate reproducibility, check that an old attempt keeps its original score after the current answer key or weights change.
-- **Guest HTTP boundary.** For the next slice, expose an explicit guest response with question IDs, prompts, and option labels. Keep answer keys and supporting excerpts server-side. Check the shape of incoming JSON before calling the typed submission function.
+- **Guest HTTP boundary.** The local demo uses an explicit guest response and keeps answer keys and supporting excerpts server-side. Independent checks verified the public fields, invalid JSON and answer shapes, and the saved result after a restart. [HTTP tests](../test/http.test.ts)
 
 ## Approved scoring contract
 

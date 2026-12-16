@@ -13,7 +13,57 @@ npm run typecheck
 npm test
 ```
 
-`npm test` cleans generated output, rebuilds, and runs the compiled tests. In PowerShell, use `npm.cmd` if the execution policy blocks `npm`. Application startup, environment setup, and the HTTP walkthrough are pending.
+`npm test` cleans generated output, rebuilds, and runs the compiled tests. In PowerShell, use `npm.cmd` if the execution policy blocks `npm`. No environment variables or API keys are needed yet.
+
+### Local HTTP demo
+
+`npm start` runs the built server, so build first.
+
+```sh
+npm run build
+npm start
+```
+
+The server listens on `http://127.0.0.1:3000`, serves only the Harbor Lofts quiz, and keeps attempts in `data/attempts.sqlite` across restarts. Stop it with Ctrl+C.
+
+An attempt is one saved copy of the quiz with its own ID. Reloading it returns the same questions and, once submitted, the saved result. Only the first valid submission is kept. A repeat gets 409, and an invalid submission gets 400 and leaves the attempt open. A missing attempt or route gets 404.
+
+With the server running, paste one of these into a second terminal. Each one starts an attempt, reloads it, submits answers, and reloads it again.
+
+PowerShell:
+
+```powershell
+$base = "http://127.0.0.1:3000"
+$attempt = Invoke-RestMethod -Method Post -Uri "$base/attempts"
+$url = "$base/attempts/$($attempt.id)"
+
+Invoke-RestMethod -Uri $url | ConvertTo-Json -Depth 5
+
+$answers = '{"answers":[{"questionId":"q1","selectedOptionIds":["B"]},{"questionId":"q2","selectedOptionIds":["A"]},{"questionId":"q3","selectedOptionIds":["D"]},{"questionId":"q4","selectedOptionIds":["A"]},{"questionId":"q5","selectedOptionIds":["C"]}]}'
+Invoke-RestMethod -Method Post -Uri "$url/submit" -ContentType "application/json" -Body $answers | ConvertTo-Json -Compress
+
+(Invoke-RestMethod -Uri $url).result | ConvertTo-Json -Compress
+```
+
+Bash or zsh, with `curl`:
+
+```sh
+base=http://127.0.0.1:3000
+id=$(curl -s -X POST "$base/attempts" | node -pe 'JSON.parse(require("fs").readFileSync(0)).id')
+
+curl -s "$base/attempts/$id"; echo
+
+curl -s -X POST "$base/attempts/$id/submit" -H 'content-type: application/json' \
+  -d '{"answers":[{"questionId":"q1","selectedOptionIds":["B"]},{"questionId":"q2","selectedOptionIds":["A"]},{"questionId":"q3","selectedOptionIds":["D"]},{"questionId":"q4","selectedOptionIds":["A"]},{"questionId":"q5","selectedOptionIds":["C"]}]}'; echo
+
+curl -s "$base/attempts/$id"; echo
+```
+
+Expected result: the first reload shows five questions with `"result": null`. The submit returns the following, and the last reload shows the same values under `result`. Question 2 has two correct options and these answers pick only one, so it is the single miss.
+
+```json
+{"finalScore":3.64,"missedQuestionIds":["q2"]}
+```
 
 ## ASSUMPTIONS
 
@@ -39,16 +89,18 @@ Draft for review. Each line records a working answer to one decision in the Pent
 
 **Approved scoring assumption.** Multiple-answer questions award proportional credit for correct picks and deduct proportional credit for incorrect picks, with a floor of zero. Each question has at least one incorrect option. Partial credit counts as a miss, and scores are rounded only for display. [Approved scoring contract](docs/grading-draft.md#approved-scoring-contract)
 
-The [engineering proposal](docs/engineering-proposal.md) is the project design reference. It contains the proposed architecture and task order and the approved tooling and scoring slices. The active phase is fixture-backed attempts and SQLite. The [agent workflow](docs/agent-workflow.md#project-inputs) records the brief's requirements, and the [grading draft](docs/grading-draft.md) tracks decisions and evidence for the walkthrough.
+The [engineering proposal](docs/engineering-proposal.md) is the project design reference. It contains the proposed architecture and task order and the approved tooling and scoring slices. The active phase is the local, fixture-backed HTTP demo. The [agent workflow](docs/agent-workflow.md#project-inputs) records the brief's requirements, and the [grading draft](docs/grading-draft.md) tracks decisions and evidence for the walkthrough.
 
 ## NOT BUILT
 
-The tooling scaffold, deterministic scorer, and fixture-backed attempt persistence in SQLite are implemented. The attempt code is internal, with no API in front of it yet. The following application work is pending.
+The tooling scaffold, deterministic scorer, attempt persistence in SQLite, and a local HTTP demo of the Harbor Lofts fixture are implemented. The demo listens on loopback only and has no authentication. The following application work is pending.
 
 - Publishing both house-rule files and fetching them through a configurable raw URL.
-- Groq-backed quiz generation, validation, timeout, and fallback.
-- The guest HTTP flow and retake eligibility.
-- The REST demo and front desk results, including most-missed questions.
+- Connecting Groq-backed quiz generation to the standalone validator, including timeout, repair, and fallback.
+- Serving Pine Court, or any building chosen through configuration.
+- Retake eligibility, rule agreement and passing, and quiz delivery to guests.
+- Front desk results, including most-missed questions.
+- Deployment.
 
 ### Planned challenge extra
 
@@ -60,9 +112,9 @@ Include lightweight LLM observability once the core generation flow works. The p
 | --- | --- |
 | Codex | Read the brief, set up the agent instructions and shared skill, and prepared the architecture review and implementation prompts with the project owner. |
 | Claude Opus 5.5 high | Reviewed the proposed structure at `b5ab6b9` in read-only mode. The review informed the fixture-backed HTTP milestone and the generation boundaries. Proposed the scoring contract at `f5d5f5e`. |
-| Sonnet 5.5 high | Implemented the tooling scaffold, stale-test cleanup, the approved scorer with submission validation and tests, and attempt persistence with integration tests. |
-| Gemini Neon high | Drafted the five-question [Harbor Lofts](docs/fixtures/harbor-lofts-quiz.json) and [Pine Court](docs/fixtures/pine-court-quiz.json) quizzes from the supplied house rules. |
-| Codex | Independently reviewed the scaffold, scorer, and SQLite attempt persistence. Checked both quiz fixtures against their source rules and verified database setup cleanup and first-submission behavior. |
+| Sonnet 5.5 high | Implemented the tooling scaffold, stale-test cleanup, the approved scorer, SQLite attempts, the local HTTP demo, and the standalone generated-quiz validator with tests. |
+| Gemini Neon high | Drafted the five-question [Harbor Lofts](docs/fixtures/harbor-lofts-quiz.json) and [Pine Court](docs/fixtures/pine-court-quiz.json) quizzes and the Groq prompts, then implemented the rules-fetching adapter and its tests. |
+| Codex | Independently reviewed the scaffold, scorer, SQLite persistence, and HTTP demo. Verified database cleanup, first-submission behavior, and reload after a server restart. |
 
 ## TIME SPENT
 
