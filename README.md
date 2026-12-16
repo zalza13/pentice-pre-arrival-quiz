@@ -56,6 +56,10 @@ HOUSE_RULES_URL="https://gist.githubusercontent.com/zalza13/5840e52965f33e3723aa
 
 Swap the URL to `house-rules-harbor-lofts.md` to switch back to Harbor Lofts, or set `GROQ_API_KEY` to enable live generation. Existing attempts in `data/attempts.sqlite` keep reloading and scoring against their saved quiz snapshot and `rulesVersion` even after switching `HOUSE_RULES_URL`.
 
+### Offline Harbor Lofts walkthrough
+
+Start the server with `HOUSE_RULES_URL` and `GROQ_API_KEY` unset for the fixed answers in this walkthrough.
+
 An attempt is one saved copy of the quiz (with its `rulesVersion`) under its own ID. Reloading it returns the same questions and, once submitted, the saved result. Only the first valid submission is kept. A repeat gets 409, and an invalid submission gets 400 and leaves the attempt open. A missing attempt or route gets 404, and an unavailable quiz source gets 503.
 
 With the server running, paste one of these into a second terminal. Each one starts an attempt, reloads it, submits answers, and reloads it again.
@@ -123,6 +127,10 @@ In Bash, put `HOUSE_RULES_URL` and `GROQ_API_KEY` on the same command line as sh
 
 With a key configured, `fallback` means live generation did not produce the quiz. The event gives no reason. It holds no prompts, rules, model responses, guest data, attempt IDs, or credentials.
 
+To test with an ignored local `.env` file, give `HOUSE_RULES_URL` the Pine Court raw URL above, add your `GROQ_API_KEY`, set `QUIZ_LLM_LOGS=1`, and start the built server with `node --env-file=.env dist/src/http/main.js`. On Windows, if Node rejects a certificate chain trusted by the operating system, use `node --use-system-ca --env-file=.env dist/src/http/main.js`. [Node.js CLI documentation](https://nodejs.org/api/cli.html#--use-system-ca)
+
+Send `POST /attempts` and check the server event. The live Pine Court check returned HTTP 201 and five validated questions after one targeted repair in 4.75 seconds, with `outcome: "generated"`. The keyless check verified the fallback for both buildings. [Verification notes](docs/grading-draft.md#configured-http-smoke-test)
+
 ### Front desk reports
 
 After the walkthrough, run these commands in the same terminal. The attempt report shows `Review these rules with the guest`, a score of `3.64`, and `Parking` under `missedTopics`. The most-missed list counts saved submissions and shows how often each question was asked and missed.
@@ -173,8 +181,6 @@ The tooling scaffold, deterministic scorer, attempt persistence in SQLite (with 
 - Hosted LLM tracing and token-usage reporting. The local demo provides opt-in generation outcome logs.
 - Deployment.
 
-The verification suite covers Groq generation, repair, timeout, and fallback with stubbed provider responses. The keyless HTTP flow was verified against both public rules URLs. A live Groq request remains pending because no API key was configured for verification.
-
 ## AI LOG
 
 | Agent | Contribution |
@@ -184,8 +190,8 @@ The verification suite covers Groq generation, repair, timeout, and fallback wit
 | Sonnet 5.5 high | Implemented the tooling scaffold, stale-test cleanup, the approved scorer, SQLite attempts, the local HTTP demo, the standalone generated-quiz validator, front desk reports, and opt-in generation logs. Prepared the fresh-checkout and submission checklist. |
 | Gemini Neon high | Drafted the five-question [Harbor Lofts](docs/fixtures/harbor-lofts-quiz.json) and [Pine Court](docs/fixtures/pine-court-quiz.json) quizzes. Implemented rules fetching, Groq generation, repair and fallback, and wired the HTTP flow to versioned SQLite snapshots. |
 | GPT Terra 6.1 high | Verified that both pinned public rules files are retrievable anonymously and match the supplied originals byte for byte. |
-| Codex | Independently reviewed the slices, verified both configured buildings and saved attempt behavior, and prepared the submission archive. |
+| Codex | Independently reviewed the slices, verified the keyless flows and saved attempt behavior, ran the live Pine Court check, and prepared the submission archive. |
 
 ## TIME SPENT
 
-Approximately **2 hours 50 minutes** of measured session wall-clock time through the submission checkpoint on December 16, 2026, from 10:53:12 to 13:42:54 local time in Mexico City. The [four-hour checkpoint](docs/grading-draft.md#checkpoint-after-tooling-review) records the planned time allocations.
+Approximately **2 hours 59 minutes** of measured session wall-clock time through the live verification checkpoint on December 16, 2026, from 10:53:12 to 13:51:46 local time in Mexico City. The [four-hour checkpoint](docs/grading-draft.md#checkpoint-after-tooling-review) records the planned time allocations.
