@@ -15,7 +15,7 @@ npm test
 
 `npm test` cleans generated output, rebuilds, and runs the compiled tests. In PowerShell, use `npm.cmd` if the execution policy blocks `npm`.
 
-Environment variable names are listed in [`.env.example`](.env.example) (`HOUSE_RULES_URL=` and `GROQ_API_KEY=`, both blank by default). No environment variables or API keys are required for `npm test` or the default offline Harbor Lofts demo.
+Environment variable names are listed in [`.env.example`](.env.example) (`HOUSE_RULES_URL=`, `GROQ_API_KEY=`, and `QUIZ_LLM_LOGS=`, all blank by default). No environment variables or API keys are required for `npm test` or the default offline Harbor Lofts demo.
 
 ### Local HTTP demo
 
@@ -95,6 +95,34 @@ Expected result: the first reload shows five questions with `"result": null`. Th
 {"finalScore":3.64,"missedQuestionIds":["q2"]}
 ```
 
+### Generation logs
+
+Set `QUIZ_LLM_LOGS=1` before starting the server to print one line of JSON for each `POST /attempts` that runs the configured flow, meaning `HOUSE_RULES_URL` is set. The default offline demo generates nothing and logs nothing. Logging is off for any other value. `npm start` does not read `.env` files, so set the variable in the shell.
+
+```powershell
+$env:QUIZ_LLM_LOGS = "1"
+npm.cmd start
+```
+
+```sh
+QUIZ_LLM_LOGS=1 npm start
+```
+
+In Bash, put `HOUSE_RULES_URL` and `GROQ_API_KEY` on the same command line as shown above. Events go to the server terminal's standard output, between other output such as the `Listening on` line:
+
+```json
+{"event":"quiz_generation","buildingId":"pine-court","groqEnabled":false,"elapsedMs":412,"outcome":"fallback"}
+```
+
+| Field | Meaning |
+| --- | --- |
+| `buildingId` | `harbor-lofts` or `pine-court`, taken from the configured URL. |
+| `groqEnabled` | A Groq key was configured. It does not mean Groq was called. |
+| `elapsedMs` | Time to fetch the rules and resolve the quiz. It excludes saving the attempt and sending the response. |
+| `outcome` | `generated`: the quiz passed validation, after a repair if one was needed. `fallback`: the vetted quiz was served. `unavailable`: the guest got HTTP 503. |
+
+With a key configured, `fallback` means live generation did not produce the quiz. The event gives no reason. It holds no prompts, rules, model responses, guest data, attempt IDs, or credentials.
+
 ### Front desk reports
 
 After the walkthrough, run these commands in the same terminal. The attempt report shows `Review these rules with the guest`, a score of `3.64`, and `Parking` under `missedTopics`. The most-missed list counts saved submissions and shows how often each question was asked and missed.
@@ -143,11 +171,8 @@ The tooling scaffold, deterministic scorer, attempt persistence in SQLite (with 
 
 - Retake eligibility, rule agreement and passing, and quiz delivery to guests.
 - Authentication and access control for the front desk routes.
+- Hosted LLM tracing and token-usage reporting. The local demo provides opt-in generation outcome logs.
 - Deployment.
-
-### Planned challenge extra
-
-Include lightweight LLM observability once the core generation flow works. The proposed scope is an opt-in Langfuse Cloud integration with one trace per generation request, covering the model, elapsed time, token counts when available, and validation or fallback outcome. Keep the quiz flow usable with trace export disabled. [Langfuse JavaScript SDK](https://github.com/langfuse/langfuse-js), [Langfuse pricing](https://langfuse.com/pricing)
 
 ## AI LOG
 
@@ -155,7 +180,7 @@ Include lightweight LLM observability once the core generation flow works. The p
 | --- | --- |
 | Codex | Read the brief, set up the agent instructions and shared skill, and prepared the architecture review and implementation prompts with the project owner. |
 | Claude Opus 5.5 high | Reviewed the proposed structure at `b5ab6b9` in read-only mode. The review informed the fixture-backed HTTP milestone and the generation boundaries. Proposed the scoring contract at `f5d5f5e`. |
-| Sonnet 5.5 high | Implemented the tooling scaffold, stale-test cleanup, the approved scorer, SQLite attempts, the local HTTP demo, the standalone generated-quiz validator, and the front desk reports with tests. |
+| Sonnet 5.5 high | Implemented the tooling scaffold, stale-test cleanup, the approved scorer, SQLite attempts, the local HTTP demo, the standalone generated-quiz validator, front desk reports, and opt-in generation logs. Prepared the fresh-checkout and submission checklist. |
 | Gemini Neon high | Drafted the five-question [Harbor Lofts](docs/fixtures/harbor-lofts-quiz.json) and [Pine Court](docs/fixtures/pine-court-quiz.json) quizzes, and implemented rules fetching, Groq generation, repair, fallback, and their tests. |
 | GPT Terra 6.1 high | Verified that both pinned public rules files are retrievable anonymously and match the supplied originals byte for byte. |
 | Codex | Independently reviewed the scaffold, scorer, SQLite persistence, and HTTP demo. Verified database cleanup, first-submission behavior, and reload after a server restart. |

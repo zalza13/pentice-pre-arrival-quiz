@@ -2,7 +2,10 @@ import { createGroqQuizGenerator } from "../adapters/groq-quiz-generator.js";
 import { fetchHouseRules } from "../adapters/house-rules.js";
 import type { Quiz } from "../application/attempts.js";
 import { generateQuiz } from "../application/generate-quiz.js";
-import type { QuizGenerationProvider } from "../application/generate-quiz.js";
+import type {
+  GenerateQuizResult,
+  QuizGenerationProvider,
+} from "../application/generate-quiz.js";
 
 /** Independently verified SHA-256 hashes of the two published house-rules files. */
 export const VERIFIED_FALLBACK_VERSIONS = {
@@ -42,6 +45,15 @@ export type QuizSourceResult =
 
 export type QuizSource = () => Promise<QuizSourceResult>;
 
+/** Everything a log line carries. Add no free text: errors can quote a response. */
+export type QuizGenerationEvent = {
+  readonly event: "quiz_generation";
+  readonly buildingId: string;
+  readonly groqEnabled: boolean;
+  readonly elapsedMs: number;
+  readonly outcome: GenerateQuizResult["outcome"];
+};
+
 export type QuizSourceConfig = {
   readonly houseRulesUrl?: string;
   readonly groqApiKey?: string;
@@ -53,6 +65,9 @@ export type QuizSourceConfig = {
   readonly rulesFetch?: typeof fetch;
   readonly groqFetch?: typeof fetch;
   readonly provider?: QuizGenerationProvider;
+  /** The QUIZ_LLM_LOGS setting. Only "1" turns logging on. */
+  readonly llmLogs?: string;
+  readonly writeLog?: (line: string) => void;
 };
 
 function selectBuilding(rawUrl: string): BuildingDefinition {
@@ -106,15 +121,18 @@ export function createConfiguredQuizSource(
     rulesVersion: fallbackVersions[building.buildingId],
   };
 
-  return async () => {
+  const logsEnabled = config.llmLogs?.trim() === "1";
+  const writeLog = config.writeLog ?? ((line: string) => console.log(line));
+
+  async function resolveQuiz(): Promise<GenerateQuizResult> {
     let fetched: { markdown: string; rulesVersion: string };
     try {
       fetched = await fetchHouseRules(configuredUrl, config.rulesFetch);
     } catch {
-      return { outcome: "unavailable" };
+      return { outcome: "unavailable", reason: "House rules fetch failed." };
     }
 
-    const generated = await generateQuiz({
+    return generateQuiz({
       buildingId: building.buildingId,
       buildingName: building.buildingName,
       rulesFile: building.rulesFile,
@@ -123,6 +141,21 @@ export function createConfiguredQuizSource(
       provider,
       fallback,
     });
+  }
+
+  return async () => {
+    const startedAt = performance.now();
+    const generated = await resolveQuiz();
+    if (logsEnabled) {
+      const event: QuizGenerationEvent = {
+        event: "quiz_generation",
+        buildingId: building.buildingId,
+        groqEnabled: provider !== undefined,
+        elapsedMs: Math.round(performance.now() - startedAt),
+        outcome: generated.outcome,
+      };
+      writeLog(JSON.stringify(event));
+    }
 
     if (generated.outcome === "unavailable") {
       return { outcome: "unavailable" };

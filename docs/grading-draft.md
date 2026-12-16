@@ -50,6 +50,8 @@ The README handoff should cover the required Node.js and npm versions, `npm ci`,
 
 An independent check used both published raw URLs against the HTTP server with no Groq key. Harbor Lofts and Pine Court each returned HTTP 201 with five vetted questions, and SQLite stored the verified rules hash. After switching from Harbor Lofts to Pine Court with the same database, the original attempt reloaded unchanged and scored 3.64 with only `q2` missed. Type-check and all 78 tests passed, including the legacy database migration and the stubbed Groq integration. A real Groq call was unavailable because this workspace has no configured key.
 
+With `QUIZ_LLM_LOGS=1`, the configured flow reports one local JSON event per request. The event distinguishes `generated`, `fallback`, and `unavailable`, even when a repair is needed. The logging review passed type-check and all 82 tests. [Generation logging tests](../test/generation-logging.test.ts)
+
 | Criterion | Draft notes for the final answer | Evidence to collect |
 | --- | --- | --- |
 | Validate prompts and structured output | Groq uses strict JSON Schema and the application validates shape, source excerpts, keyed dollar amounts, and the order of supported clock ranges. Each repair prompt includes the question and evidence requirements. Semantic checks for conditions and paraphrases remain limited. | Independent checks accepted both fixtures against the full rules and rejected a false deposit key and reversed quiet hours. The shared suite passed all 72 tests. [Validator tests](../test/validate-generated-quiz.test.ts), [Generation tests](../test/generate-quiz.test.ts) |

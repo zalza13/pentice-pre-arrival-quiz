@@ -24,6 +24,7 @@ function loadFixture(filename: string): Quiz {
 const quizSource = createConfiguredQuizSource({
   houseRulesUrl: process.env["HOUSE_RULES_URL"],
   groqApiKey: process.env["GROQ_API_KEY"],
+  llmLogs: process.env["QUIZ_LLM_LOGS"],
   fixtures: {
     harborLofts: loadFixture("harbor-lofts-quiz.json"),
     pineCourt: loadFixture("pine-court-quiz.json"),
