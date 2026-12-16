@@ -105,15 +105,13 @@ Draft for review. Each line records a working answer to one decision in the Pent
 
 **Approved scoring assumption.** Multiple-answer questions award proportional credit for correct picks and deduct proportional credit for incorrect picks, with a floor of zero. Each question has at least one incorrect option. Partial credit counts as a miss, and scores are rounded only for display. [Approved scoring contract](docs/grading-draft.md#approved-scoring-contract)
 
-The [engineering proposal](docs/engineering-proposal.md) is the project design reference. It contains the proposed architecture and task order and the approved tooling and scoring slices. The active phase is the local, fixture-backed HTTP demo. The [agent workflow](docs/agent-workflow.md#project-inputs) records the brief's requirements, and the [grading draft](docs/grading-draft.md) tracks decisions and evidence for the walkthrough.
+The [engineering proposal](docs/engineering-proposal.md) is the project design reference. The current HTTP demo uses a vetted Harbor Lofts fixture. The standalone Groq service has a shared 12-second deadline for generation and one targeted repair, and it has been verified with stubbed provider responses. The [agent workflow](docs/agent-workflow.md#project-inputs) records the brief's requirements, and the [grading draft](docs/grading-draft.md#verified-house-rules-and-fallback-versions) records the verified public rules URLs and hashes.
 
 ## NOT BUILT
 
 The tooling scaffold, deterministic scorer, attempt persistence in SQLite, and a local HTTP demo of the Harbor Lofts fixture are implemented. The demo listens on loopback only and has no authentication. The following application work is pending.
 
-- Publishing both house-rule files and fetching them through a configurable raw URL.
-- Connecting Groq-backed quiz generation to the standalone validator, including timeout, repair, and fallback.
-- Serving Pine Court, or any building chosen through configuration.
+- Selecting Harbor Lofts or Pine Court through a configured raw rules URL and using the Groq generation and fallback service when starting an HTTP attempt.
 - Retake eligibility, rule agreement and passing, and quiz delivery to guests.
 - Authentication and access control for the front desk routes.
 - Deployment.
@@ -129,7 +127,8 @@ Include lightweight LLM observability once the core generation flow works. The p
 | Codex | Read the brief, set up the agent instructions and shared skill, and prepared the architecture review and implementation prompts with the project owner. |
 | Claude Opus 5.5 high | Reviewed the proposed structure at `b5ab6b9` in read-only mode. The review informed the fixture-backed HTTP milestone and the generation boundaries. Proposed the scoring contract at `f5d5f5e`. |
 | Sonnet 5.5 high | Implemented the tooling scaffold, stale-test cleanup, the approved scorer, SQLite attempts, the local HTTP demo, the standalone generated-quiz validator, and the front desk reports with tests. |
-| Gemini Neon high | Drafted the five-question [Harbor Lofts](docs/fixtures/harbor-lofts-quiz.json) and [Pine Court](docs/fixtures/pine-court-quiz.json) quizzes and the Groq prompts, then implemented the rules-fetching adapter and its tests. |
+| Gemini Neon high | Drafted the five-question [Harbor Lofts](docs/fixtures/harbor-lofts-quiz.json) and [Pine Court](docs/fixtures/pine-court-quiz.json) quizzes, and implemented rules fetching, Groq generation, repair, fallback, and their tests. |
+| GPT Terra 6.1 high | Verified that both pinned public rules files are retrievable anonymously and match the supplied originals byte for byte. |
 | Codex | Independently reviewed the scaffold, scorer, SQLite persistence, and HTTP demo. Verified database cleanup, first-submission behavior, and reload after a server restart. |
 
 ## TIME SPENT
