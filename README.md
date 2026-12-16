@@ -129,9 +129,9 @@ In Bash, put `HOUSE_RULES_URL` and `GROQ_API_KEY` on the same command line as sh
 
 With a key configured, `fallback` means live generation did not produce the quiz. The event gives no reason. It holds no prompts, rules, model responses, guest data, attempt IDs, or credentials.
 
-To test with an ignored local `.env` file, give `HOUSE_RULES_URL` the Pine Court raw URL above, add your `GROQ_API_KEY`, set `QUIZ_LLM_LOGS=1`, and start the built server with `node --env-file=.env dist/src/http/main.js`. On Windows, if Node rejects a certificate chain trusted by the operating system, use `node --use-system-ca --env-file=.env dist/src/http/main.js`. [Node.js CLI documentation](https://nodejs.org/api/cli.html#--use-system-ca)
+To test with an ignored local `.env` file, set `HOUSE_RULES_URL` to either raw Markdown URL above, add your `GROQ_API_KEY`, set `QUIZ_LLM_LOGS=1`, and start the built server with `node --env-file=.env dist/src/http/main.js`. On Windows, if Node rejects a certificate chain trusted by the operating system, use `node --use-system-ca --env-file=.env dist/src/http/main.js`. [Node.js CLI documentation](https://nodejs.org/api/cli.html#--use-system-ca)
 
-Send `POST /attempts` and check the server event. The live Pine Court check returned HTTP 201 and five validated questions after one targeted repair in 4.75 seconds, with `outcome: "generated"`. The keyless check verified the fallback for both buildings. [Verification notes](docs/grading-draft.md#configured-http-smoke-test)
+Send `POST /attempts` and check the server event. Live Groq checks for both buildings returned HTTP 201 with five validated questions and `outcome: "generated"`. Pine Court resolved in 4.75 seconds with one targeted repair. Harbor Lofts resolved in 2.19 seconds. Keyless checks also verified the fallback for both buildings. [Verification notes](docs/grading-draft.md#configured-http-smoke-test)
 
 ### Front desk reports
 
@@ -193,8 +193,8 @@ The tooling scaffold, deterministic scorer, attempt persistence in SQLite (with 
 | Sonnet 5.5 high | Implemented the tooling scaffold, stale-test cleanup, the approved scorer, SQLite attempts, the local HTTP demo, the standalone generated-quiz validator, front desk reports, and opt-in generation logs. Prepared the fresh-checkout and submission checklist. |
 | Gemini Neon high | Drafted the five-question [Harbor Lofts](docs/fixtures/harbor-lofts-quiz.json) and [Pine Court](docs/fixtures/pine-court-quiz.json) quizzes. Implemented rules fetching, Groq generation, repair and fallback, and wired the HTTP flow to versioned SQLite snapshots. |
 | GPT Terra 6.1 high | Verified that both pinned public rules files are retrievable anonymously and match the supplied originals byte for byte. |
-| Codex | Independently reviewed the slices, verified the keyless flows and saved attempt behavior, ran the live Pine Court check, and prepared the submission archive. |
+| Codex | Independently reviewed the slices, verified the keyless flows and saved attempt behavior, ran live Groq checks for both buildings, and prepared the submission archive. |
 
 ## TIME SPENT
 
-Approximately **2 hours 59 minutes** of measured session wall-clock time through the live verification checkpoint on December 16, 2026, from 10:53:12 to 13:51:46 local time in Mexico City. The [four-hour checkpoint](docs/grading-draft.md#checkpoint-after-tooling-review) records the planned time allocations.
+Approximately **2 hours 59 minutes** of measured session wall-clock time through the initial live verification checkpoint on December 16, 2026, from 10:53:12 to 13:51:46 local time in Mexico City. The [four-hour checkpoint](docs/grading-draft.md#checkpoint-after-tooling-review) records the planned time allocations.
