@@ -8,12 +8,17 @@ import type {
   Submission,
 } from "../application/attempts.js";
 import type { createFrontDesk } from "../application/front-desk.js";
+import { toPublication } from "../application/rule-updates.js";
+import type { createRuleUpdates } from "../application/rule-updates.js";
 import type { Answer } from "../domain/scoring.js";
+import { isSupportedBuilding } from "./quiz-source.js";
 import type { QuizSource } from "./quiz-source.js";
 
 type Attempts = ReturnType<typeof createAttempts>;
 
 type FrontDesk = ReturnType<typeof createFrontDesk>;
+
+type RuleUpdates = ReturnType<typeof createRuleUpdates>;
 
 type Reply = { status: number; body: unknown };
 
@@ -22,12 +27,14 @@ const MAX_BODY_BYTES = 16 * 1024;
 
 /**
  * Serves attempts from `quizOrSource`, plus the front desk reports when
- * `frontDesk` is given. Neither has authentication. The caller listens and closes.
+ * `frontDesk` is given and the rule update routes when `ruleUpdates` is given.
+ * None has authentication. The caller listens and closes.
  */
 export function createQuizServer(
   attempts: Attempts,
   quizOrSource: Quiz | QuizSource,
   frontDesk?: FrontDesk,
+  ruleUpdates?: RuleUpdates,
 ): Server {
   const quizSource: QuizSource =
     typeof quizOrSource === "function"
@@ -35,7 +42,7 @@ export function createQuizServer(
       : async () => ({ outcome: "ready", quiz: quizOrSource });
 
   return createServer((request, response) => {
-    route(attempts, quizSource, frontDesk, request)
+    route(attempts, quizSource, frontDesk, ruleUpdates, request)
       .then((reply) => send(response, reply))
       .catch((error: unknown) => {
         console.error(error);
@@ -48,6 +55,7 @@ async function route(
   attempts: Attempts,
   quizSource: QuizSource,
   frontDesk: FrontDesk | undefined,
+  ruleUpdates: RuleUpdates | undefined,
   request: IncomingMessage,
 ): Promise<Reply> {
   const { method, url = "" } = request;
@@ -92,7 +100,66 @@ async function route(
     }
   }
 
+  if (ruleUpdates !== undefined) {
+    const [, buildingId] =
+      /^\/buildings\/([^/]+)\/rules-revisions$/.exec(path) ?? [];
+    if (method === "POST" && buildingId !== undefined) {
+      return publishRules(ruleUpdates, buildingId, await readBody(request));
+    }
+
+    const [, stayId] = /^\/stays\/([^/]+)\/inbox$/.exec(path) ?? [];
+    if (method === "GET" && stayId !== undefined) {
+      const messages = ruleUpdates.inbox(stayId);
+      return messages === undefined
+        ? failure(404, "Stay not found.")
+        : { status: 200, body: { messages } };
+    }
+  }
+
   return failure(404, "Route not found.");
+}
+
+function publishRules(
+  ruleUpdates: RuleUpdates,
+  buildingId: string,
+  body: string | undefined,
+): Reply {
+  if (!isSupportedBuilding(buildingId)) {
+    return failure(404, "Building not found.");
+  }
+  if (body === undefined) {
+    return failure(400, "Request body is too large.");
+  }
+
+  let json: unknown;
+  try {
+    json = JSON.parse(body);
+  } catch {
+    return failure(400, "Request body is not valid JSON.");
+  }
+
+  const publication = toPublication(json);
+  if (publication === undefined) {
+    return failure(
+      400,
+      'Expected { "revision": positive integer, "rules": [{ "id": string, "appliesTo": "all" | "reserved-parking", "value": string }] } with unique IDs and no blank values.',
+    );
+  }
+
+  const result = ruleUpdates.publish(buildingId, publication);
+  if (result.outcome === "conflict") {
+    return failure(
+      409,
+      "Revision conflicts with what has already been published.",
+    );
+  }
+  return {
+    status: result.outcome === "created" ? 201 : 200,
+    body: {
+      revision: publication.revision,
+      createdUpdates: result.createdUpdates,
+    },
+  };
 }
 
 function submit(

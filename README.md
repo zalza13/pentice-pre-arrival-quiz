@@ -19,7 +19,7 @@ Environment variable names are listed in [`.env.example`](.env.example) (`HOUSE_
 
 ### Local HTTP demo
 
-The app exposes guest attempts and front-desk reports through a local REST API. The walkthroughs below exercise the quiz and reporting flows with documented HTTP calls.
+The app exposes guest attempts, front-desk reports, and rule updates through a local REST API. The walkthroughs below exercise these flows with documented HTTP calls.
 
 `npm start` runs the built server, so build first.
 
@@ -149,6 +149,40 @@ curl -s "$base/front-desk/most-missed"; echo
 
 Use these routes with synthetic data on the local demo. The routes have no authentication, and quiz results record comprehension only. Question variants with the same wording can appear as separate rows when their options or correct answers differ.
 
+### Rule updates
+
+The server keeps rule updates in `data/rule-updates.sqlite`. On first start it saves Harbor Lofts revision 1 (parking hours for guests with reserved parking, quiet hours for everyone) and three upcoming synthetic stays:
+
+| Stay | Reserved parking | Pre-arrival message | After publishing v2 below |
+| --- | --- | --- | --- |
+| `harbor-parking` | Yes | Revision 1 | Receives one update |
+| `harbor-no-parking` | No | Revision 1 | Unchanged |
+| `harbor-no-prior` | Yes | None | Inbox stays empty |
+
+With the server running, publish v2 and read the inbox. A publication carries the building's whole rule set, so send the unchanged rules too.
+
+PowerShell:
+
+```powershell
+$base = "http://127.0.0.1:3000"
+$v2 = '{"revision":2,"rules":[{"id":"parking-hours","appliesTo":"reserved-parking","value":"06:00-00:00"},{"id":"quiet-hours","appliesTo":"all","value":"22:00-08:00"}]}'
+Invoke-RestMethod -Method Post -Uri "$base/buildings/harbor-lofts/rules-revisions" -ContentType "application/json" -Body $v2 | ConvertTo-Json -Compress
+Invoke-RestMethod -Uri "$base/stays/harbor-parking/inbox" | ConvertTo-Json -Depth 5
+```
+
+Bash or zsh, with `curl`:
+
+```sh
+base=http://127.0.0.1:3000
+curl -s -X POST "$base/buildings/harbor-lofts/rules-revisions" -H 'content-type: application/json' \
+  -d '{"revision":2,"rules":[{"id":"parking-hours","appliesTo":"reserved-parking","value":"06:00-00:00"},{"id":"quiet-hours","appliesTo":"all","value":"22:00-08:00"}]}'; echo
+curl -s "$base/stays/harbor-parking/inbox"; echo
+```
+
+The publication returns HTTP 201 with `{"revision":2,"createdUpdates":1}`. The inbox then holds the revision 1 message and one `rules-update` whose `changes` shows `07:00-23:00` before and `06:00-00:00` after.
+
+Sending the same revision and rules again returns 200 with `createdUpdates: 0`. The same revision with different rules, or an unpublished revision older than the latest, returns 409. A malformed body returns 400. Publishing is accepted for `harbor-lofts` and `pine-court`. Any other building ID returns 404 and records nothing. `GET /stays/:stayId/inbox` returns 404 for an unknown stay. To start the demo over, stop the server and delete `data/rule-updates.sqlite`.
+
 ## ASSUMPTIONS
 
 The challenge uses synthetic guest data and the supplied synthetic house rules. Each building's house rules are the source of truth for its quiz.
@@ -173,9 +207,18 @@ The challenge uses synthetic guest data and the supplied synthetic house rules. 
 
 The [engineering proposal](docs/engineering-proposal.md) is the project design reference. The HTTP server defaults to the offline Harbor Lofts fixture when `HOUSE_RULES_URL` is unset or blank, and otherwise fetches the configured raw Markdown URL for Harbor Lofts or Pine Court, runs Groq generation when `GROQ_API_KEY` is nonblank within one shared 12-second deadline (generation plus at most one targeted repair), and uses the building's vetted fallback only when its independently verified `rulesVersion` matches the fetched bytes. The [agent workflow](docs/agent-workflow.md#project-inputs) records the brief's requirements, and the [grading draft](docs/grading-draft.md#verified-house-rules-and-fallback-versions) records the verified public rules URLs and hashes.
 
+### Rule update assumptions
+
+- Stays, rules, and inbox messages are synthetic. The inbox is a local table, and nothing is sent to a guest.
+- Someone publishes each revision through the endpoint, for example once a week. Nothing schedules it. The route has no authentication, like the rest of the local demo.
+- A guest is compared with the latest message they received, by rule ID and value. Only stays with a pre-arrival message qualify, and all of a revision's changes arrive in one message.
+- A stay is skipped from its checkout date on, using the current UTC calendar date, whatever the server's time zone. Seeded dates are set on the first start in UTC days: check-in 7 days later and checkout 10 days later.
+- Values have surrounding whitespace trimmed and inner runs collapsed before they are saved or compared. An empty `rules` list is valid and means every rule was removed.
+- These rules are entered through the endpoint and are separate from the Markdown house rules used to generate quizzes. Publishing does not change any quiz or attempt.
+
 ## NOT BUILT
 
-The tooling scaffold, deterministic scorer, attempt persistence in SQLite (with `rulesVersion` snapshots), front desk reports, configured rules fetching, bounded Groq generation and fallback, and the local HTTP server for Harbor Lofts and Pine Court are implemented. The server listens on loopback only and has no authentication. The following application work is pending.
+The tooling scaffold, deterministic scorer, attempt persistence in SQLite (with `rulesVersion` snapshots), front desk reports, configured rules fetching, bounded Groq generation and fallback, rule updates (manually published revisions and a local inbox of changes for upcoming stays), and the local HTTP server for Harbor Lofts and Pine Court are implemented. The server listens on loopback only and has no authentication. The following application work is pending.
 
 - Retake eligibility, rule agreement and passing, and quiz delivery to guests.
 - The optional browser quiz interface.
@@ -190,10 +233,11 @@ The tooling scaffold, deterministic scorer, attempt persistence in SQLite (with 
 | --- | --- |
 | Codex | Read the brief, set up the agent instructions and shared skill, and prepared the architecture review and implementation prompts with the project owner. |
 | Claude Opus 5.5 high | Reviewed the proposed structure at `b5ab6b9` in read-only mode. The review informed the fixture-backed HTTP milestone and the generation boundaries. Proposed the scoring contract at `f5d5f5e`. |
-| Sonnet 5.5 high | Implemented the tooling scaffold, stale-test cleanup, the approved scorer, SQLite attempts, the local HTTP demo, the standalone generated-quiz validator, front desk reports, and opt-in generation logs. Prepared the fresh-checkout and submission checklist. |
+| Sonnet 5.5 high | Implemented the tooling scaffold, stale-test cleanup, the approved scorer, SQLite attempts, the local HTTP demo, the standalone generated-quiz validator, front desk reports, and opt-in generation logs. Prepared the fresh-checkout and submission checklist. Implemented rule updates with their SQLite store, routes and tests, including UTC checkout dates and the unknown-building check. |
 | Gemini Neon high | Drafted the five-question [Harbor Lofts](docs/fixtures/harbor-lofts-quiz.json) and [Pine Court](docs/fixtures/pine-court-quiz.json) quizzes. Implemented rules fetching, Groq generation, repair and fallback, and wired the HTTP flow to versioned SQLite snapshots. |
 | GPT Terra 6.1 high | Verified that both pinned public rules files are retrievable anonymously and match the supplied originals byte for byte. |
 | Codex | Independently reviewed the slices, verified the keyless flows and saved attempt behavior, ran live Groq checks for both buildings, and prepared the submission archive. |
+| Claude | Reviewed the rule updates in a separate session before they were staged. The review led to the unknown-building check and these README updates. |
 
 ## TIME SPENT
 

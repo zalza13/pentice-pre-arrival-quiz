@@ -39,6 +39,13 @@ const BUILDINGS_BY_FILENAME: Readonly<Record<string, BuildingDefinition>> = {
   },
 };
 
+/** True for a building that has a definition above. */
+export function isSupportedBuilding(id: string): boolean {
+  return Object.values(BUILDINGS_BY_FILENAME).some(
+    ({ buildingId }) => buildingId === id,
+  );
+}
+
 export type QuizSourceResult =
   | { outcome: "ready"; quiz: Quiz; rulesVersion?: string }
   | { outcome: "unavailable" };
